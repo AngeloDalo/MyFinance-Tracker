@@ -1,0 +1,5 @@
+{
+  "name": "MyFinance Tracker",
+  "description": "A comprehensive financial management application with a dark-themed aesthetic, allowing users to track assets, investments, loans, and net worth over time.",
+  "requestFramePermissions": []
+}
