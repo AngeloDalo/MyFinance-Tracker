@@ -65,7 +65,12 @@ export const AssetTable: React.FC<AssetTableProps> = ({ assets: initialAssets })
         <tbody className="divide-y divide-zinc-800">
           {assets.map((asset) => (
             <tr key={asset.id} className="group hover:bg-white/[0.02] transition-colors">
-              <td className="py-4 px-2 text-sm font-medium text-white">{asset.name}</td>
+              <td className="py-4 px-2 text-sm font-medium text-white">
+                <div className="flex items-center gap-2">
+                  {asset.icon && <span className="text-lg">{asset.icon}</span>}
+                  {asset.name}
+                </div>
+              </td>
               <td className="py-4 px-2 text-xs text-zinc-500 font-bold uppercase tracking-wider">{asset.type}</td>
               <td className="py-4 px-2 text-sm font-mono text-right font-bold">
                 {hiddenAssets.has(asset.id) ? '******' : (

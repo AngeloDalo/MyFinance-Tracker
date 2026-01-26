@@ -1,27 +1,63 @@
 
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 import { NetWorthChart } from './Charts/NetWorthChart';
 import { AssetTable } from './AssetTable';
 import { PortfolioBreakdown } from './PortfolioBreakdown';
-import { INITIAL_ASSETS } from '../constants';
-import { FinancialAsset, Page } from '../types';
-import { TrendingUp, TrendingDown, Clock, Plus } from 'lucide-react';
+import { useBanks } from '../hooks/useBanks';
+import { FinancialAsset, AssetType, Page } from '../types';
+import { TrendingUp, TrendingDown, Clock, Plus, Loader2 } from 'lucide-react';
 
 interface DashboardProps {
   setCurrentPage: (page: Page) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
-  const [assets] = useState<FinancialAsset[]>(INITIAL_ASSETS);
+  const { activeBanks, loading: banksLoading, totalBalance } = useBanks();
 
-  // Simplified summary metrics
-  const totalAssetsValue = assets.reduce((acc, curr) => acc + (curr.value > 0 ? curr.value : 0), 0);
-  const totalDebts = assets.reduce((acc, curr) => acc + (curr.value < 0 ? Math.abs(curr.value) : 0), 0);
+  // Convert banks to FinancialAsset format
+  const assets = useMemo<FinancialAsset[]>(() => {
+    const bankAssets: FinancialAsset[] = activeBanks.map(bank => ({
+      id: bank.id,
+      name: bank.name,
+      type: AssetType.BANK,
+      value: bank.balance,
+      icon: bank.icon,
+      category: 'Liquidità' as const,
+      isHidden: false,
+    }));
+
+    // TODO: Add investments, loans, and other assets when those features are implemented
+    // For now, only show banks (Liquidità)
+
+    return bankAssets;
+  }, [activeBanks]);
+
+  // Calculate metrics from real data
+  const totalAssetsValue = useMemo(() => {
+    return assets.reduce((acc, curr) => acc + (curr.value > 0 ? curr.value : 0), 0);
+  }, [assets]);
+
+  const totalDebts = useMemo(() => {
+    return assets.reduce((acc, curr) => acc + (curr.value < 0 ? Math.abs(curr.value) : 0), 0);
+  }, [assets]);
+
   const netWorth = totalAssetsValue - totalDebts;
 
-  const monthlySpending = 1845.20;
-  const monthlyEarnings = 3250.00;
-  const fixedExpenses = 950.00;
+  // TODO: Calculate from real expenses/incomes when implemented
+  const monthlySpending = 0;
+  const monthlyEarnings = 0;
+  const fixedExpenses = 0;
+
+  if (banksLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <Loader2 className="w-10 h-10 text-emerald-500 animate-spin mx-auto mb-4" />
+          <p className="text-gray-400">Caricamento dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -32,26 +68,32 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
             <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
               <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider mb-1">Patrimonio Netto</p>
               <div className="flex items-end justify-between">
-                <h3 className="text-2xl font-bold text-white">€{netWorth.toLocaleString('it-IT')}</h3>
-                <span className="text-emerald-400 text-xs flex items-center mb-1">
-                  <TrendingUp size={12} className="mr-1" /> +2.4%
-                </span>
+                <h3 className="text-2xl font-bold text-white">€{netWorth.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</h3>
+                {netWorth > 0 && (
+                  <span className="text-emerald-400 text-xs flex items-center mb-1">
+                    <TrendingUp size={12} className="mr-1" /> Attivo
+                  </span>
+                )}
               </div>
             </div>
             <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
               <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider mb-1">Totale Asset</p>
               <div className="flex items-end justify-between">
-                <h3 className="text-2xl font-bold text-white">€{totalAssetsValue.toLocaleString('it-IT')}</h3>
+                <h3 className="text-2xl font-bold text-white">€{totalAssetsValue.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</h3>
                 <span className="text-zinc-600 text-[10px] uppercase font-bold mb-1">Attività Lorde</span>
               </div>
             </div>
             <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
               <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider mb-1">Totale Debiti</p>
               <div className="flex items-end justify-between">
-                <h3 className="text-2xl font-bold text-red-500">€{totalDebts.toLocaleString('it-IT')}</h3>
-                <span className="text-red-400 text-xs flex items-center mb-1">
-                  <TrendingDown size={12} className="mr-1" /> -0.8%
-                </span>
+                <h3 className={`text-2xl font-bold ${totalDebts > 0 ? 'text-red-500' : 'text-white'}`}>
+                  €{totalDebts.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+                </h3>
+                {totalDebts > 0 && (
+                  <span className="text-red-400 text-xs flex items-center mb-1">
+                    <TrendingDown size={12} className="mr-1" /> Passivo
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -65,7 +107,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               </div>
             </div>
             <div className="h-[300px] w-full">
-               <NetWorthChart />
+               <NetWorthChart currentNetWorth={netWorth} />
             </div>
           </div>
         </div>
@@ -81,28 +123,37 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
              <div>
                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Spese del mese</p>
                 <button onClick={() => setCurrentPage('uscite')} className="group text-lg font-bold text-white hover:text-emerald-400 transition-colors flex items-center">
-                   €{monthlySpending.toLocaleString('it-IT')}
+                   €{monthlySpending.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
                    <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
+                {monthlySpending === 0 && (
+                  <p className="text-[10px] text-zinc-600 mt-1">Nessuna spesa registrata</p>
+                )}
              </div>
              <div>
                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Entrate del mese</p>
                 <button onClick={() => setCurrentPage('entrate')} className="group text-lg font-bold text-white hover:text-emerald-400 transition-colors flex items-center">
-                   €{monthlyEarnings.toLocaleString('it-IT')}
+                   €{monthlyEarnings.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
                    <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
+                {monthlyEarnings === 0 && (
+                  <p className="text-[10px] text-zinc-600 mt-1">Nessuna entrata registrata</p>
+                )}
              </div>
              <div className="pt-4 border-t border-zinc-800">
                 <div className="flex items-center justify-between mb-2">
                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Spese Fisse</p>
                    <Clock size={12} className="text-zinc-600" />
                 </div>
-                <p className="text-sm font-semibold text-zinc-300">€{fixedExpenses.toLocaleString('it-IT')} / mese</p>
+                <p className="text-sm font-semibold text-zinc-300">€{fixedExpenses.toLocaleString('it-IT', { minimumFractionDigits: 2 })} / mese</p>
                 <p className="text-[10px] text-zinc-600 mt-1">Impostate come ricorrenti</p>
              </div>
           </div>
 
-          <button className="w-full py-3 rounded-xl bg-emerald-500 text-black font-bold uppercase tracking-widest text-xs flex items-center justify-center hover:bg-emerald-400 transition-colors shadow-lg shadow-emerald-500/10">
+          <button
+            onClick={() => setCurrentPage('uscite')}
+            className="w-full py-3 rounded-xl bg-emerald-500 text-black font-bold uppercase tracking-widest text-xs flex items-center justify-center hover:bg-emerald-400 transition-colors shadow-lg shadow-emerald-500/10"
+          >
             <Plus size={16} className="mr-2" /> Aggiungi Movimento
           </button>
         </div>
@@ -112,7 +163,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
       <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
         <div className="flex items-center justify-between mb-6">
           <h4 className="text-sm font-bold text-white uppercase tracking-widest">Asset & Finanze</h4>
-          <div className="text-[10px] text-zinc-500 italic">Clicca l'occhio per nascondere i valori sensibili</div>
+          <div className="flex items-center gap-4">
+            {assets.length > 0 && (
+              <span className="text-[10px] text-zinc-500">{assets.length} asset totali</span>
+            )}
+            <button
+              onClick={() => setCurrentPage('banche')}
+              className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
+            >
+              Gestisci Banche
+            </button>
+          </div>
         </div>
         <AssetTable assets={assets} />
       </div>

@@ -10,8 +10,8 @@ interface PortfolioBreakdownProps {
 export const PortfolioBreakdown: React.FC<PortfolioBreakdownProps> = ({ assets }) => {
   // Aggregate data by category
   const distribution = assets.reduce((acc: any, asset) => {
-    if (asset.value < 0) return acc; // Skip loans for allocation
-    const cat = asset.category || 'Liquidità';
+    if (asset.value <= 0) return acc; // Skip loans and zero-value assets
+    const cat = asset.category || asset.type || 'Altro';
     if (!acc[cat]) acc[cat] = 0;
     acc[cat] += asset.value;
     return acc;

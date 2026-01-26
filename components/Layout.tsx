@@ -1,8 +1,8 @@
-
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState, useRef, useEffect } from 'react';
 import { Sidebar } from './Sidebar';
-import { Sun, Moon, Bell, Search, Settings } from 'lucide-react';
+import { Sun, Moon, Bell, Search, Settings, LogOut, User } from 'lucide-react';
 import { Page } from '../types';
+import { useAuth } from '../contexts/AuthContext';
 
 interface LayoutProps {
   children: ReactNode;
@@ -12,13 +12,49 @@ interface LayoutProps {
   toggleDarkMode: () => void;
 }
 
-export const Layout: React.FC<LayoutProps> = ({ 
-  children, 
-  currentPage, 
-  onPageChange, 
-  darkMode, 
-  toggleDarkMode 
+export const Layout: React.FC<LayoutProps> = ({
+  children,
+  currentPage,
+  onPageChange,
+  darkMode,
+  toggleDarkMode
 }) => {
+  const { user, profile, signOut } = useAuth();
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Get user initials for avatar
+  const getInitials = () => {
+    if (profile?.full_name) {
+      const names = profile.full_name.split(' ');
+      if (names.length >= 2) {
+        return `${names[0][0]}${names[1][0]}`.toUpperCase();
+      }
+      return names[0].substring(0, 2).toUpperCase();
+    }
+    if (user?.email) {
+      return user.email.substring(0, 2).toUpperCase();
+    }
+    return 'U';
+  };
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSignOut = async () => {
+    setShowUserMenu(false);
+    await signOut();
+  };
+
   return (
     <div className="flex flex-col lg:flex-row min-h-screen">
       {/* Sidebar - Persistent navigation */}
@@ -33,16 +69,16 @@ export const Layout: React.FC<LayoutProps> = ({
             </h1>
             <div className={`hidden md:flex items-center px-3 py-1.5 rounded-full ${darkMode ? 'bg-zinc-900' : 'bg-gray-100'} border ${darkMode ? 'border-zinc-800' : 'border-gray-200'}`}>
               <Search className="w-4 h-4 text-gray-500 mr-2" />
-              <input 
-                type="text" 
-                placeholder="Cerca transazioni, asset..." 
+              <input
+                type="text"
+                placeholder="Cerca transazioni, asset..."
                 className="bg-transparent text-sm focus:outline-none w-48 lg:w-64"
               />
             </div>
           </div>
 
           <div className="flex items-center space-x-3">
-            <button 
+            <button
               onClick={toggleDarkMode}
               className={`p-2 rounded-full transition-colors ${darkMode ? 'hover:bg-zinc-800 text-emerald-400' : 'hover:bg-gray-100 text-zinc-600'}`}
               aria-label="Attiva/Disattiva modalità scura"
@@ -52,14 +88,57 @@ export const Layout: React.FC<LayoutProps> = ({
             <button className={`p-2 rounded-full transition-colors ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-100'}`}>
               <Bell size={20} />
             </button>
-            <button 
+            <button
               onClick={() => onPageChange('profilo')}
               className={`p-2 rounded-full transition-colors ${currentPage === 'profilo' ? (darkMode ? 'bg-zinc-800' : 'bg-gray-100') : (darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-100')}`}
             >
               <Settings size={20} />
             </button>
-            <div className="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-black text-xs cursor-pointer">
-              JD
+
+            {/* User Avatar with Dropdown */}
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                className="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-black text-xs cursor-pointer hover:bg-emerald-400 transition-colors"
+              >
+                {getInitials()}
+              </button>
+
+              {/* Dropdown Menu */}
+              {showUserMenu && (
+                <div className={`absolute right-0 mt-2 w-64 rounded-xl shadow-lg border ${darkMode ? 'bg-[#111] border-gray-800' : 'bg-white border-gray-200'} overflow-hidden z-50`}>
+                  {/* User Info */}
+                  <div className={`px-4 py-3 border-b ${darkMode ? 'border-gray-800' : 'border-gray-200'}`}>
+                    <p className={`font-medium truncate ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                      {profile?.full_name || 'Utente'}
+                    </p>
+                    <p className="text-sm text-gray-500 truncate">
+                      {user?.email}
+                    </p>
+                  </div>
+
+                  {/* Menu Items */}
+                  <div className="py-1">
+                    <button
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        onPageChange('profilo');
+                      }}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${darkMode ? 'text-gray-300 hover:bg-zinc-800' : 'text-gray-700 hover:bg-gray-100'}`}
+                    >
+                      <User className="w-4 h-4" />
+                      <span>Il mio profilo</span>
+                    </button>
+                    <button
+                      onClick={handleSignOut}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Esci</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </header>

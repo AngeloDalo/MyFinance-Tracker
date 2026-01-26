@@ -1,17 +1,18 @@
 
 import React from 'react';
-import { 
-  Home, 
-  ArrowUpRight, 
-  ArrowDownLeft, 
-  Landmark, 
-  PieChart, 
-  CreditCard, 
-  Wallet, 
+import {
+  Home,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Landmark,
+  PieChart,
+  CreditCard,
+  Wallet,
   User,
   LogOut
 } from 'lucide-react';
 import { Page } from '../types';
+import { useAuth } from '../contexts/AuthContext';
 
 interface SidebarProps {
   activePage: Page;
@@ -19,6 +20,8 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ activePage, onPageChange }) => {
+  const { signOut } = useAuth();
+
   const menuItems = [
     { id: 'home', label: 'Dashboard', icon: Home },
     { id: 'entrate', label: 'Entrate', icon: ArrowUpRight },
@@ -98,7 +101,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onPageChange }) =>
       </div>
 
       <div className="mt-auto p-6 hidden lg:block">
-        <button className="flex items-center space-x-3 text-zinc-500 hover:text-red-400 transition-colors px-3 py-2">
+        <button
+          onClick={signOut}
+          className="flex items-center space-x-3 text-zinc-500 hover:text-red-400 transition-colors px-3 py-2"
+        >
           <LogOut size={18} />
           <span className="text-sm font-medium">Esci</span>
         </button>

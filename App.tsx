@@ -1,12 +1,38 @@
-
 import React, { useState, useEffect } from 'react';
+import { useAuth } from './contexts/AuthContext';
+import { useInactivityTimeout } from './hooks/useInactivityTimeout';
+import { AuthWrapper } from './components/AuthWrapper';
 import { Layout } from './components/Layout';
 import { Dashboard } from './components/Dashboard';
+import { Banks } from './pages/Banks';
 import { Page } from './types';
+import { Loader2 } from 'lucide-react';
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const { user, profile, loading, signOut } = useAuth();
   const [currentPage, setCurrentPage] = useState<Page>('home');
   const [darkMode, setDarkMode] = useState<boolean>(true);
+  const [showTimeoutWarning, setShowTimeoutWarning] = useState(false);
+
+  // Inactivity timeout - logout after 20 minutes (or user preference)
+  useInactivityTimeout({
+    enabled: !!user,
+    onTimeout: async () => {
+      setShowTimeoutWarning(true);
+      // Give user 5 seconds to see the message before logging out
+      setTimeout(async () => {
+        await signOut();
+        setShowTimeoutWarning(false);
+      }, 3000);
+    },
+  });
+
+  // Sync dark mode with user profile preference
+  useEffect(() => {
+    if (profile?.theme) {
+      setDarkMode(profile.theme === 'dark');
+    }
+  }, [profile?.theme]);
 
   // Sync dark mode class for Tailwind support
   useEffect(() => {
@@ -17,16 +43,49 @@ const App: React.FC = () => {
     }
   }, [darkMode]);
 
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-10 h-10 text-emerald-500 animate-spin mx-auto mb-4" />
+          <p className="text-gray-400">Caricamento...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Not authenticated - show login/register
+  if (!user) {
+    return <AuthWrapper />;
+  }
+
+  // Timeout warning overlay
+  if (showTimeoutWarning) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+        <div className="bg-[#111] border border-gray-800 rounded-xl p-8 text-center max-w-md mx-4">
+          <h2 className="text-xl font-bold text-white mb-2">Sessione scaduta</h2>
+          <p className="text-gray-400">
+            Per motivi di sicurezza, la tua sessione è stata chiusa dopo un periodo di inattività.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const renderPage = () => {
     switch (currentPage) {
       case 'home':
         return <Dashboard setCurrentPage={setCurrentPage} />;
+      case 'banche':
+        return <Banks />;
       default:
         return (
           <div className="flex flex-col items-center justify-center min-h-[60vh] text-gray-400">
             <h2 className="text-2xl font-bold text-white mb-2">Pagina in Sviluppo</h2>
             <p>La sezione {currentPage.replace('_', ' ')} sarà disponibile a breve.</p>
-            <button 
+            <button
               onClick={() => setCurrentPage('home')}
               className="mt-6 px-4 py-2 bg-emerald-500 text-black font-semibold rounded-md hover:bg-emerald-400 transition-colors"
             >
@@ -39,8 +98,8 @@ const App: React.FC = () => {
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'bg-[#0a0a0a] text-gray-300' : 'bg-gray-50 text-gray-800'}`}>
-      <Layout 
-        currentPage={currentPage} 
+      <Layout
+        currentPage={currentPage}
         onPageChange={setCurrentPage}
         darkMode={darkMode}
         toggleDarkMode={() => setDarkMode(!darkMode)}
@@ -49,6 +108,10 @@ const App: React.FC = () => {
       </Layout>
     </div>
   );
+};
+
+const App: React.FC = () => {
+  return <AppContent />;
 };
 
 export default App;

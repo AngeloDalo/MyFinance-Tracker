@@ -1,7 +1,7 @@
 
 export enum AssetType {
   INVESTMENT = 'Investimento',
-  BANK = 'Banca',
+  BANK = 'Liquidità',
   LOAN = 'Prestito',
   OTHER = 'Altra Attività'
 }
@@ -11,10 +11,11 @@ export interface FinancialAsset {
   name: string;
   type: AssetType;
   value: number;
+  icon?: string;
   changePercent?: number;
   changeValue?: number;
   remainingAmount?: number; // Specifically for loans
-  category?: 'Azioni' | 'Obbligazioni' | 'Liquidità' | 'Fondo Pensione';
+  category?: 'Azioni' | 'Obbligazioni' | 'Liquidità' | 'Fondo Pensione' | 'Altro';
   isHidden?: boolean;
 }
 
