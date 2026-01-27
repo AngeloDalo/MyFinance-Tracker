@@ -97,8 +97,9 @@ CREATE TABLE incomes (
     date DATE NOT NULL,
     category_id UUID NOT NULL REFERENCES income_categories(id),
     amount DECIMAL(15,2) NOT NULL CHECK (amount > 0),
-    bank_id UUID NOT NULL REFERENCES banks(id),
+    bank_id UUID REFERENCES banks(id), -- Nullable for CSV imports
     note TEXT,
+    is_imported BOOLEAN DEFAULT FALSE, -- TRUE if imported from CSV
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

@@ -5,6 +5,7 @@ import { AuthWrapper } from './components/AuthWrapper';
 import { Layout } from './components/Layout';
 import { Dashboard } from './components/Dashboard';
 import { Banks } from './pages/Banks';
+import { Incomes } from './pages/Incomes';
 import { Page } from './types';
 import { Loader2 } from 'lucide-react';
 
@@ -80,6 +81,8 @@ const AppContent: React.FC = () => {
         return <Dashboard setCurrentPage={setCurrentPage} />;
       case 'banche':
         return <Banks />;
+      case 'entrate':
+        return <Incomes />;
       default:
         return (
           <div className="flex flex-col items-center justify-center min-h-[60vh] text-gray-400">

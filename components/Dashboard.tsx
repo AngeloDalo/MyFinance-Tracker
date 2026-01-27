@@ -4,6 +4,7 @@ import { NetWorthChart } from './Charts/NetWorthChart';
 import { AssetTable } from './AssetTable';
 import { PortfolioBreakdown } from './PortfolioBreakdown';
 import { useBanks } from '../hooks/useBanks';
+import { useIncomes } from '../hooks/useIncomes';
 import { FinancialAsset, AssetType, Page } from '../types';
 import { TrendingUp, TrendingDown, Clock, Plus, Loader2 } from 'lucide-react';
 
@@ -13,6 +14,7 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   const { activeBanks, loading: banksLoading, totalBalance } = useBanks();
+  const { currentMonthTotal: monthlyEarnings, loading: incomesLoading } = useIncomes();
 
   // Convert banks to FinancialAsset format
   const assets = useMemo<FinancialAsset[]>(() => {
@@ -43,12 +45,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
 
   const netWorth = totalAssetsValue - totalDebts;
 
-  // TODO: Calculate from real expenses/incomes when implemented
+  // TODO: Calculate from real expenses when implemented
   const monthlySpending = 0;
-  const monthlyEarnings = 0;
   const fixedExpenses = 0;
 
-  if (banksLoading) {
+  if (banksLoading || incomesLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -132,13 +133,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
              </div>
              <div>
                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Entrate del mese</p>
-                <button onClick={() => setCurrentPage('entrate')} className="group text-lg font-bold text-white hover:text-emerald-400 transition-colors flex items-center">
+                <button onClick={() => setCurrentPage('entrate')} className="group text-lg font-bold text-emerald-400 hover:text-emerald-300 transition-colors flex items-center">
                    €{monthlyEarnings.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
                    <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
-                {monthlyEarnings === 0 && (
-                  <p className="text-[10px] text-zinc-600 mt-1">Nessuna entrata registrata</p>
-                )}
              </div>
              <div className="pt-4 border-t border-zinc-800">
                 <div className="flex items-center justify-between mb-2">
