@@ -374,10 +374,6 @@ export const Incomes: React.FC = () => {
     );
   }
 
-  // Separate custom categories from default ones
-  const customCategories = categories.filter((c) => !c.is_default);
-  const defaultCategories = categories.filter((c) => c.is_default);
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -541,7 +537,7 @@ export const Incomes: React.FC = () => {
             className="px-3 py-2 bg-[#1a1a1a] border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors"
           >
             <option value="all">Tutte le categorie</option>
-            {categories.map((cat) => (
+            {[...categories].sort((a, b) => a.name.localeCompare(b.name, 'it')).map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.icon} {cat.name}
               </option>
@@ -730,7 +726,7 @@ export const Incomes: React.FC = () => {
               className="px-3 py-1.5 bg-[#1a1a1a] border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors"
             >
               <option value="all">Tutte le categorie</option>
-              {categories.map((cat) => (
+              {[...categories].sort((a, b) => a.name.localeCompare(b.name, 'it')).map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.icon} {cat.name}
                 </option>
@@ -869,126 +865,111 @@ export const Incomes: React.FC = () => {
                 </div>
               )}
 
-              {/* Custom Categories */}
-              {customCategories.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="text-sm font-medium text-gray-400 mb-3">Le tue categorie</h3>
-                  <div className="space-y-2">
-                    {customCategories.map((cat) => (
-                      <div key={cat.id} className="bg-[#1a1a1a] rounded-lg overflow-hidden">
-                        <div className="flex items-center justify-between p-3">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <button
-                              onClick={() => setEditingIconCategoryId(editingIconCategoryId === cat.id ? null : cat.id)}
-                              disabled={updatingIconCategoryId === cat.id}
-                              className="w-9 h-9 flex-shrink-0 text-xl bg-[#0a0a0a] rounded-lg flex items-center justify-center hover:bg-emerald-500/20 hover:ring-1 hover:ring-emerald-500 transition-all disabled:opacity-50"
-                              title="Modifica icona"
-                            >
-                              {updatingIconCategoryId === cat.id ? (
-                                <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                              ) : (
-                                cat.icon
-                              )}
-                            </button>
-                            {editingNameCategoryId === cat.id ? (
-                              <div className="flex items-center gap-2 flex-1 min-w-0">
-                                <input
-                                  type="text"
-                                  value={editingNameValue}
-                                  onChange={(e) => setEditingNameValue(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') handleSaveCategoryName(cat.id);
-                                    if (e.key === 'Escape') handleCancelEditName();
-                                  }}
-                                  className="flex-1 min-w-0 px-2 py-1 bg-[#0a0a0a] border border-gray-700 rounded text-white text-sm focus:outline-none focus:border-emerald-500"
-                                  autoFocus
-                                />
-                                <button
-                                  onClick={() => handleSaveCategoryName(cat.id)}
-                                  disabled={updatingNameCategoryId === cat.id}
-                                  className="p-1 text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
-                                  title="Salva"
-                                >
-                                  {updatingNameCategoryId === cat.id ? (
-                                    <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                                  ) : (
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                    </svg>
-                                  )}
-                                </button>
-                                <button
-                                  onClick={handleCancelEditName}
-                                  className="p-1 text-gray-400 hover:text-white"
-                                  title="Annulla"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => handleStartEditName(cat)}
-                                className="text-white hover:text-emerald-400 transition-colors text-left truncate"
-                                title="Clicca per rinominare"
-                              >
-                                {cat.name}
-                              </button>
-                            )}
-                          </div>
+              {/* All Categories - sorted alphabetically */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-400 mb-3">Categorie ({categories.length})</h3>
+                <div className="space-y-2">
+                  {[...categories].sort((a, b) => a.name.localeCompare(b.name, 'it')).map((cat) => (
+                    <div key={cat.id} className="bg-[#1a1a1a] rounded-lg overflow-hidden">
+                      <div className="flex items-center justify-between p-3">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
                           <button
-                            onClick={() => handleDeleteCategory(cat)}
-                            disabled={deletingCategoryId === cat.id}
-                            className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors disabled:opacity-50 flex-shrink-0 ml-2"
-                            title="Elimina categoria"
+                            onClick={() => setEditingIconCategoryId(editingIconCategoryId === cat.id ? null : cat.id)}
+                            disabled={updatingIconCategoryId === cat.id}
+                            className="w-9 h-9 flex-shrink-0 text-xl bg-[#0a0a0a] rounded-lg flex items-center justify-center hover:bg-emerald-500/20 hover:ring-1 hover:ring-emerald-500 transition-all disabled:opacity-50"
+                            title="Modifica icona"
                           >
-                            {deletingCategoryId === cat.id ? (
-                              <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                            {updatingIconCategoryId === cat.id ? (
+                              <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
                             ) : (
-                              <Trash2 className="w-4 h-4" />
+                              cat.icon
                             )}
                           </button>
-                        </div>
-                        {/* Icon Picker */}
-                        {editingIconCategoryId === cat.id && (
-                          <div className="px-3 pb-3 pt-1 border-t border-gray-800">
-                            <p className="text-xs text-gray-500 mb-2">Seleziona nuova icona:</p>
-                            <div className="flex flex-wrap gap-1">
-                              {CATEGORY_ICONS.map((icon) => (
-                                <button
-                                  key={icon}
-                                  type="button"
-                                  onClick={() => handleUpdateCategoryIcon(cat.id, icon)}
-                                  className={`w-8 h-8 text-sm rounded flex items-center justify-center transition-colors ${
-                                    cat.icon === icon
-                                      ? 'bg-emerald-500/20 border border-emerald-500'
-                                      : 'bg-[#0a0a0a] border border-gray-700 hover:border-emerald-500'
-                                  }`}
-                                >
-                                  {icon}
-                                </button>
-                              ))}
+                          {editingNameCategoryId === cat.id ? (
+                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                              <input
+                                type="text"
+                                value={editingNameValue}
+                                onChange={(e) => setEditingNameValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleSaveCategoryName(cat.id);
+                                  if (e.key === 'Escape') handleCancelEditName();
+                                }}
+                                className="flex-1 min-w-0 px-2 py-1 bg-[#0a0a0a] border border-gray-700 rounded text-white text-sm focus:outline-none focus:border-emerald-500"
+                                autoFocus
+                              />
+                              <button
+                                onClick={() => handleSaveCategoryName(cat.id)}
+                                disabled={updatingNameCategoryId === cat.id}
+                                className="p-1 text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
+                                title="Salva"
+                              >
+                                {updatingNameCategoryId === cat.id ? (
+                                  <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                )}
+                              </button>
+                              <button
+                                onClick={handleCancelEditName}
+                                className="p-1 text-gray-400 hover:text-white"
+                                title="Annulla"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
                             </div>
-                          </div>
-                        )}
+                          ) : (
+                            <button
+                              onClick={() => handleStartEditName(cat)}
+                              className="text-white hover:text-emerald-400 transition-colors text-left truncate"
+                              title="Clicca per rinominare"
+                            >
+                              {cat.name}
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => handleDeleteCategory(cat)}
+                          disabled={deletingCategoryId === cat.id}
+                          className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors disabled:opacity-50 flex-shrink-0 ml-2"
+                          title="Elimina categoria"
+                        >
+                          {deletingCategoryId === cat.id ? (
+                            <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <Trash2 className="w-4 h-4" />
+                          )}
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Default Categories */}
-              <div>
-                <h3 className="text-sm font-medium text-gray-400 mb-3">Categorie predefinite</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {defaultCategories.map((cat) => (
-                    <div key={cat.id} className="flex items-center gap-2 p-2 bg-[#1a1a1a] rounded-lg">
-                      <span className="text-lg">{cat.icon}</span>
-                      <span className="text-sm text-gray-300 truncate">{cat.name}</span>
+                      {/* Icon Picker */}
+                      {editingIconCategoryId === cat.id && (
+                        <div className="px-3 pb-3 pt-1 border-t border-gray-800">
+                          <p className="text-xs text-gray-500 mb-2">Seleziona nuova icona:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {CATEGORY_ICONS.map((icon) => (
+                              <button
+                                key={icon}
+                                type="button"
+                                onClick={() => handleUpdateCategoryIcon(cat.id, icon)}
+                                className={`w-8 h-8 text-sm rounded flex items-center justify-center transition-colors ${
+                                  cat.icon === icon
+                                    ? 'bg-emerald-500/20 border border-emerald-500'
+                                    : 'bg-[#0a0a0a] border border-gray-700 hover:border-emerald-500'
+                                }`}
+                              >
+                                {icon}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
                 <p className="text-xs text-gray-500 mt-3">
-                  Le categorie predefinite non possono essere eliminate
+                  Le categorie con transazioni associate non possono essere eliminate
                 </p>
               </div>
             </div>

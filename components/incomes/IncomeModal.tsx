@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Loader2, Plus } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { X, Loader2, Plus, Search, ChevronDown } from 'lucide-react';
 import type { Income, IncomeCategory, CreateIncomeData, CreateCategoryData } from '../../types/income';
 import type { Bank } from '../../types/bank';
 
@@ -41,7 +41,34 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
   const [newCategoryIcon, setNewCategoryIcon] = useState('💰');
   const [creatingCategory, setCreatingCategory] = useState(false);
 
+  // Category search
+  const [categorySearch, setCategorySearch] = useState('');
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const categoryDropdownRef = useRef<HTMLDivElement>(null);
+
   const isEditing = !!income;
+
+  // Filter and sort categories based on search
+  const filteredCategories = useMemo(() => {
+    const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name, 'it'));
+    if (!categorySearch.trim()) return sorted;
+    const search = categorySearch.toLowerCase();
+    return sorted.filter(cat => cat.name.toLowerCase().includes(search));
+  }, [categories, categorySearch]);
+
+  // Get selected category name for display
+  const selectedCategory = categories.find(c => c.id === categoryId);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(event.target as Node)) {
+        setShowCategoryDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Reset form when modal opens/closes or income changes
   useEffect(() => {
@@ -65,6 +92,8 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
       setShowNewCategory(false);
       setNewCategoryName('');
       setNewCategoryIcon('💰');
+      setCategorySearch('');
+      setShowCategoryDropdown(false);
     }
   }, [isOpen, income, banks]);
 
@@ -203,18 +232,66 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
             </label>
             {!showNewCategory ? (
               <>
-                <select
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-4 py-3 bg-[#1a1a1a] border border-gray-700 rounded-lg text-white focus:outline-none focus:border-emerald-500 transition-colors"
-                >
-                  <option value="">Seleziona categoria</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.icon} {cat.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative" ref={categoryDropdownRef}>
+                  {/* Category selector button */}
+                  <button
+                    type="button"
+                    onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
+                    className="w-full px-4 py-3 bg-[#1a1a1a] border border-gray-700 rounded-lg text-white focus:outline-none focus:border-emerald-500 transition-colors flex items-center justify-between"
+                  >
+                    <span className={selectedCategory ? 'text-white' : 'text-gray-500'}>
+                      {selectedCategory ? `${selectedCategory.icon} ${selectedCategory.name}` : 'Seleziona categoria'}
+                    </span>
+                    <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showCategoryDropdown ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {/* Dropdown */}
+                  {showCategoryDropdown && (
+                    <div className="absolute z-20 w-full mt-1 bg-[#1a1a1a] border border-gray-700 rounded-lg shadow-xl overflow-hidden">
+                      {/* Search input */}
+                      <div className="p-2 border-b border-gray-700">
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                          <input
+                            type="text"
+                            value={categorySearch}
+                            onChange={(e) => setCategorySearch(e.target.value)}
+                            placeholder="Cerca categoria..."
+                            className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 text-sm"
+                            autoFocus
+                          />
+                        </div>
+                      </div>
+
+                      {/* Category list */}
+                      <div className="max-h-48 overflow-y-auto">
+                        {filteredCategories.length > 0 ? (
+                          filteredCategories.map((cat) => (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => {
+                                setCategoryId(cat.id);
+                                setShowCategoryDropdown(false);
+                                setCategorySearch('');
+                              }}
+                              className={`w-full px-4 py-2.5 text-left flex items-center gap-2 hover:bg-emerald-500/10 transition-colors ${
+                                categoryId === cat.id ? 'bg-emerald-500/20 text-emerald-400' : 'text-white'
+                              }`}
+                            >
+                              <span className="text-lg">{cat.icon}</span>
+                              <span className="text-sm">{cat.name}</span>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-sm text-gray-500 text-center">
+                            Nessuna categoria trovata
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
                 {onCreateCategory && (
                   <button
                     type="button"

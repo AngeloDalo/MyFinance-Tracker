@@ -338,13 +338,10 @@ export const useIncomes = () => {
   ): Promise<{ success: boolean; error?: string; mergeRequired?: boolean; targetCategory?: IncomeCategory }> => {
     if (!user) return { success: false, error: 'Utente non autenticato' };
 
-    // Check if category exists and is not default
+    // Check if category exists
     const category = categories.find(c => c.id === categoryId);
     if (!category) {
       return { success: false, error: 'Categoria non trovata' };
-    }
-    if (category.is_default) {
-      return { success: false, error: 'Non puoi modificare una categoria predefinita' };
     }
 
     // If renaming, check if the new name already exists
@@ -366,11 +363,17 @@ export const useIncomes = () => {
       if (updates.icon) updateData.icon = updates.icon;
       if (updates.name) updateData.name = updates.name.trim();
 
-      const { error: updateError } = await supabase
+      // For default categories (user_id is null), update without user_id filter
+      let query = supabase
         .from('income_categories')
         .update(updateData)
-        .eq('id', categoryId)
-        .eq('user_id', user.id);
+        .eq('id', categoryId);
+
+      if (!category.is_default) {
+        query = query.eq('user_id', user.id);
+      }
+
+      const { error: updateError } = await query;
 
       if (updateError) throw updateError;
 
@@ -396,11 +399,6 @@ export const useIncomes = () => {
       return { success: false, error: 'Categoria non trovata' };
     }
 
-    // Can only merge custom categories into other categories
-    if (sourceCategory.is_default) {
-      return { success: false, error: 'Non puoi eliminare una categoria predefinita' };
-    }
-
     try {
       // 1. Update all incomes from source category to target category
       const { error: updateIncomesError } = await supabase
@@ -412,11 +410,16 @@ export const useIncomes = () => {
       if (updateIncomesError) throw updateIncomesError;
 
       // 2. Delete the source category
-      const { error: deleteError } = await supabase
+      let deleteQuery = supabase
         .from('income_categories')
         .delete()
-        .eq('id', sourceCategoryId)
-        .eq('user_id', user.id);
+        .eq('id', sourceCategoryId);
+
+      if (!sourceCategory.is_default) {
+        deleteQuery = deleteQuery.eq('user_id', user.id);
+      }
+
+      const { error: deleteError } = await deleteQuery;
 
       if (deleteError) throw deleteError;
 
@@ -805,17 +808,13 @@ export const useIncomes = () => {
     return ((currentMonthTotal - previousMonthTotal) / previousMonthTotal) * 100;
   }, [currentMonthTotal, previousMonthTotal]);
 
-  // Delete a custom category (only if no transactions use it)
+  // Delete a category (only if no transactions use it)
   const deleteCategory = async (categoryId: string): Promise<{ success: boolean; error?: string }> => {
     if (!user) return { success: false, error: 'Utente non autenticato' };
 
-    // Check if category is a default one
     const category = categories.find(c => c.id === categoryId);
     if (!category) {
       return { success: false, error: 'Categoria non trovata' };
-    }
-    if (category.is_default) {
-      return { success: false, error: 'Non puoi eliminare una categoria predefinita' };
     }
 
     // Check if there are any incomes using this category
@@ -834,11 +833,16 @@ export const useIncomes = () => {
 
     // Delete the category
     try {
-      const { error: deleteError } = await supabase
+      let deleteQuery = supabase
         .from('income_categories')
         .delete()
-        .eq('id', categoryId)
-        .eq('user_id', user.id);
+        .eq('id', categoryId);
+
+      if (!category.is_default) {
+        deleteQuery = deleteQuery.eq('user_id', user.id);
+      }
+
+      const { error: deleteError } = await deleteQuery;
 
       if (deleteError) throw deleteError;
 

@@ -1,20 +1,33 @@
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { NetWorthChart } from './Charts/NetWorthChart';
 import { AssetTable } from './AssetTable';
 import { PortfolioBreakdown } from './PortfolioBreakdown';
+import { NetWorthHistoryModal } from './NetWorthHistoryModal';
 import { useBanks } from '../hooks/useBanks';
 import { useIncomes } from '../hooks/useIncomes';
+import { useExpenses } from '../hooks/useExpenses';
+import { useNetWorthHistory } from '../hooks/useNetWorthHistory';
 import { FinancialAsset, AssetType, Page } from '../types';
-import { TrendingUp, TrendingDown, Clock, Plus, Loader2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Loader2, BarChart3, PiggyBank, History } from 'lucide-react';
 
 interface DashboardProps {
   setCurrentPage: (page: Page) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
-  const { activeBanks, loading: banksLoading, totalBalance } = useBanks();
-  const { currentMonthTotal: monthlyEarnings, loading: incomesLoading } = useIncomes();
+  const { activeBanks, loading: banksLoading } = useBanks();
+  const { incomes, currentMonthTotal: monthlyEarnings, loading: incomesLoading } = useIncomes();
+  const { expenses, currentMonthTotal: monthlySpending, loading: expensesLoading } = useExpenses();
+  const { history: netWorthHistory, loading: netWorthLoading, saveNetWorth, refetch: refetchNetWorthHistory } = useNetWorthHistory();
+
+  // Modal state
+  const [showNetWorthHistoryModal, setShowNetWorthHistoryModal] = useState(false);
+
+  // Timeframe state for charts
+  const [incomeExpenseTimeframe, setIncomeExpenseTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
+  const [savingsTimeframe, setSavingsTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
 
   // Convert banks to FinancialAsset format
   const assets = useMemo<FinancialAsset[]>(() => {
@@ -27,9 +40,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
       category: 'Liquidità' as const,
       isHidden: false,
     }));
-
-    // TODO: Add investments, loans, and other assets when those features are implemented
-    // For now, only show banks (Liquidità)
 
     return bankAssets;
   }, [activeBanks]);
@@ -45,11 +55,178 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
 
   const netWorth = totalAssetsValue - totalDebts;
 
-  // TODO: Calculate from real expenses when implemented
-  const monthlySpending = 0;
-  const fixedExpenses = 0;
+  // Save net worth to history when it changes
+  useEffect(() => {
+    if (!banksLoading && netWorth !== 0) {
+      saveNetWorth(netWorth);
+    }
+  }, [netWorth, banksLoading, saveNetWorth]);
 
-  if (banksLoading || incomesLoading) {
+  // Calculate monthly savings (entrate - uscite)
+  const monthlySavings = monthlyEarnings - monthlySpending;
+
+  // Calculate data for income/expense chart - from today's date spanning across years
+  const incomeExpenseChartData = useMemo(() => {
+    const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    const now = new Date();
+
+    // Determine start date based on timeframe
+    let startDate: Date;
+    if (incomeExpenseTimeframe === 'all') {
+      // Find earliest date from incomes and expenses
+      let earliest = now;
+      incomes.forEach((income) => {
+        const d = new Date(income.date);
+        if (d < earliest) earliest = d;
+      });
+      expenses.forEach((expense) => {
+        const d = new Date(expense.date);
+        if (d < earliest) earliest = d;
+      });
+      startDate = new Date(earliest.getFullYear(), earliest.getMonth(), 1);
+    } else {
+      const monthsCount = parseInt(incomeExpenseTimeframe);
+      startDate = new Date(now.getFullYear(), now.getMonth() - monthsCount + 1, 1);
+    }
+
+    // Create array of months from startDate to now
+    const months: { label: string; entrate: number; uscite: number; year: number; monthIndex: number }[] = [];
+    const current = new Date(startDate);
+
+    while (current <= now) {
+      months.push({
+        label: `${monthNames[current.getMonth()]} ${current.getFullYear().toString().slice(-2)}`,
+        entrate: 0,
+        uscite: 0,
+        year: current.getFullYear(),
+        monthIndex: current.getMonth(),
+      });
+      current.setMonth(current.getMonth() + 1);
+    }
+
+    incomes.forEach((income) => {
+      const incomeDate = new Date(income.date);
+      const monthEntry = months.find(
+        (m) => m.monthIndex === incomeDate.getMonth() && m.year === incomeDate.getFullYear()
+      );
+      if (monthEntry) {
+        monthEntry.entrate += income.amount;
+      }
+    });
+
+    expenses.forEach((expense) => {
+      const expenseDate = new Date(expense.date);
+      const monthEntry = months.find(
+        (m) => m.monthIndex === expenseDate.getMonth() && m.year === expenseDate.getFullYear()
+      );
+      if (monthEntry) {
+        monthEntry.uscite += expense.amount;
+      }
+    });
+
+    return months.map(({ label, entrate, uscite }) => ({ month: label, entrate, uscite }));
+  }, [incomes, expenses, incomeExpenseTimeframe]);
+
+  // Calculate data for savings chart - from today's date spanning across years
+  const savingsChartData = useMemo(() => {
+    const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    const now = new Date();
+
+    // Determine start date based on timeframe
+    let startDate: Date;
+    if (savingsTimeframe === 'all') {
+      // Find earliest date from incomes and expenses
+      let earliest = now;
+      incomes.forEach((income) => {
+        const d = new Date(income.date);
+        if (d < earliest) earliest = d;
+      });
+      expenses.forEach((expense) => {
+        const d = new Date(expense.date);
+        if (d < earliest) earliest = d;
+      });
+      startDate = new Date(earliest.getFullYear(), earliest.getMonth(), 1);
+    } else {
+      const monthsCount = parseInt(savingsTimeframe);
+      startDate = new Date(now.getFullYear(), now.getMonth() - monthsCount + 1, 1);
+    }
+
+    // Create array of months from startDate to now
+    const months: { label: string; risparmio: number; year: number; monthIndex: number }[] = [];
+    const current = new Date(startDate);
+
+    while (current <= now) {
+      months.push({
+        label: `${monthNames[current.getMonth()]} ${current.getFullYear().toString().slice(-2)}`,
+        risparmio: 0,
+        year: current.getFullYear(),
+        monthIndex: current.getMonth(),
+      });
+      current.setMonth(current.getMonth() + 1);
+    }
+
+    // Calculate income and expense for each month
+    const monthlyIncomes: Record<string, number> = {};
+    const monthlyExpensesMap: Record<string, number> = {};
+
+    incomes.forEach((income) => {
+      const incomeDate = new Date(income.date);
+      const key = `${incomeDate.getFullYear()}-${incomeDate.getMonth()}`;
+      monthlyIncomes[key] = (monthlyIncomes[key] || 0) + income.amount;
+    });
+
+    expenses.forEach((expense) => {
+      const expenseDate = new Date(expense.date);
+      const key = `${expenseDate.getFullYear()}-${expenseDate.getMonth()}`;
+      monthlyExpensesMap[key] = (monthlyExpensesMap[key] || 0) + expense.amount;
+    });
+
+    months.forEach((month) => {
+      const key = `${month.year}-${month.monthIndex}`;
+      const income = monthlyIncomes[key] || 0;
+      const expense = monthlyExpensesMap[key] || 0;
+      month.risparmio = income - expense;
+    });
+
+    return months.map(({ label, risparmio }) => ({ month: label, risparmio }));
+  }, [incomes, expenses, savingsTimeframe]);
+
+  // Custom tooltip for income/expense chart
+  const IncomeExpenseTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-3 shadow-lg">
+          <p className="text-gray-400 text-xs mb-2">{label}</p>
+          <p className="text-emerald-400 text-sm">
+            Entrate: € {payload[0]?.value?.toLocaleString('it-IT', { minimumFractionDigits: 2 }) || '0,00'}
+          </p>
+          <p className="text-red-400 text-sm">
+            Uscite: € {payload[1]?.value?.toLocaleString('it-IT', { minimumFractionDigits: 2 }) || '0,00'}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  // Custom tooltip for savings chart
+  const SavingsTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const value = payload[0]?.value || 0;
+      const isPositive = value >= 0;
+      return (
+        <div className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-3 shadow-lg">
+          <p className="text-gray-400 text-xs mb-1">{label}</p>
+          <p className={`text-sm font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+            {isPositive ? '+' : ''}€ {value.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  if (banksLoading || incomesLoading || expensesLoading || netWorthLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -64,7 +241,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
     <div className="space-y-6">
       {/* Top Section: Quick Metrics & Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-3 space-y-6">
+        <div className="lg:col-span-3 flex flex-col gap-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
               <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider mb-1">Patrimonio Netto</p>
@@ -99,61 +276,60 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
             </div>
           </div>
 
-          <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
-            <div className="flex items-center justify-between mb-6">
+          <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex-1 flex flex-col">
+            <div className="flex items-center justify-between mb-4">
               <h4 className="text-sm font-bold text-white uppercase tracking-widest">Andamento Patrimoniale</h4>
-              <div className="flex space-x-2">
-                <button className="px-3 py-1 text-[10px] font-bold bg-zinc-800 text-zinc-400 rounded-md hover:text-white">Confronta Anni</button>
-                <button className="px-3 py-1 text-[10px] font-bold bg-emerald-500 text-black rounded-md">Esporta Report</button>
-              </div>
+              <button
+                onClick={() => setShowNetWorthHistoryModal(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors"
+              >
+                <History size={12} />
+                Storico
+              </button>
             </div>
-            <div className="h-[300px] w-full">
-               <NetWorthChart currentNetWorth={netWorth} />
+            <div className="flex-1 min-h-[280px]">
+               <NetWorthChart currentNetWorth={netWorth} history={netWorthHistory} />
             </div>
           </div>
         </div>
 
         {/* Right Block: Portfolio & Quick Info */}
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           <div className="p-5 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
              <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-4">Ripartizione Portfolio</h4>
              <PortfolioBreakdown assets={assets} />
           </div>
 
-          <div className="p-5 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex flex-col space-y-4">
-             <div>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Spese del mese</p>
-                <button onClick={() => setCurrentPage('uscite')} className="group text-lg font-bold text-white hover:text-emerald-400 transition-colors flex items-center">
-                   €{monthlySpending.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
-                   <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </button>
-                {monthlySpending === 0 && (
-                  <p className="text-[10px] text-zinc-600 mt-1">Nessuna spesa registrata</p>
-                )}
+          <div className="p-5 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex-1 flex flex-col justify-between">
+             <div className="space-y-4">
+               <div>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Uscite del mese</p>
+                  <button onClick={() => setCurrentPage('uscite')} className="group text-lg font-bold text-red-400 hover:text-red-300 transition-colors flex items-center">
+                     €{monthlySpending.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+                     <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </button>
+                  {monthlySpending === 0 && (
+                    <p className="text-[10px] text-zinc-600 mt-1">Nessuna uscita registrata</p>
+                  )}
+               </div>
+               <div>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Entrate del mese</p>
+                  <button onClick={() => setCurrentPage('entrate')} className="group text-lg font-bold text-emerald-400 hover:text-emerald-300 transition-colors flex items-center">
+                     €{monthlyEarnings.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+                     <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </button>
+               </div>
              </div>
-             <div>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Entrate del mese</p>
-                <button onClick={() => setCurrentPage('entrate')} className="group text-lg font-bold text-emerald-400 hover:text-emerald-300 transition-colors flex items-center">
-                   €{monthlyEarnings.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
-                   <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </button>
-             </div>
-             <div className="pt-4 border-t border-zinc-800">
-                <div className="flex items-center justify-between mb-2">
-                   <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Spese Fisse</p>
-                   <Clock size={12} className="text-zinc-600" />
-                </div>
-                <p className="text-sm font-semibold text-zinc-300">€{fixedExpenses.toLocaleString('it-IT', { minimumFractionDigits: 2 })} / mese</p>
-                <p className="text-[10px] text-zinc-600 mt-1">Impostate come ricorrenti</p>
+             <div className="pt-4 border-t border-zinc-800 mt-4">
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Risparmio del mese</p>
+                <p className={`text-lg font-bold ${monthlySavings >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                   {monthlySavings >= 0 ? '+' : ''}€{monthlySavings.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+                </p>
+                <p className="text-[10px] text-zinc-600 mt-1">
+                  {monthlySavings >= 0 ? 'Stai risparmiando!' : 'Spese superiori alle entrate'}
+                </p>
              </div>
           </div>
-
-          <button
-            onClick={() => setCurrentPage('uscite')}
-            className="w-full py-3 rounded-xl bg-emerald-500 text-black font-bold uppercase tracking-widest text-xs flex items-center justify-center hover:bg-emerald-400 transition-colors shadow-lg shadow-emerald-500/10"
-          >
-            <Plus size={16} className="mr-2" /> Aggiungi Movimento
-          </button>
         </div>
       </div>
 
@@ -175,6 +351,150 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
         </div>
         <AssetTable assets={assets} />
       </div>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Income vs Expenses Chart */}
+        <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-emerald-400" />
+              <h4 className="text-sm font-bold text-white uppercase tracking-widest">Entrate vs Uscite</h4>
+            </div>
+            <div className="flex rounded-lg overflow-hidden border border-gray-700">
+              {(['3', '6', '12', 'all'] as const).map((tf) => (
+                <button
+                  key={tf}
+                  onClick={() => setIncomeExpenseTimeframe(tf)}
+                  className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                    incomeExpenseTimeframe === tf
+                      ? 'bg-emerald-500 text-black'
+                      : 'bg-[#1a1a1a] text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {tf === 'all' ? 'Tutto' : `${tf}M`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="h-[280px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={incomeExpenseChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  axisLine={{ stroke: '#333' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value) => `€${value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value}`}
+                  width={50}
+                />
+                <Tooltip content={<IncomeExpenseTooltip />} cursor={false} />
+                <Bar dataKey="entrate" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="uscite" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {/* Custom Legend */}
+          <div className="mt-4 flex items-center justify-center gap-6">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-sm bg-emerald-500" />
+              <span className="text-xs text-gray-400">Entrate</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-sm bg-red-500" />
+              <span className="text-xs text-gray-400">Uscite</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Savings Chart */}
+        <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+            <div className="flex items-center gap-2">
+              <PiggyBank className="w-5 h-5 text-emerald-400" />
+              <h4 className="text-sm font-bold text-white uppercase tracking-widest">Risparmi Mensili</h4>
+            </div>
+            <div className="flex rounded-lg overflow-hidden border border-gray-700">
+              {(['3', '6', '12', 'all'] as const).map((tf) => (
+                <button
+                  key={tf}
+                  onClick={() => setSavingsTimeframe(tf)}
+                  className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                    savingsTimeframe === tf
+                      ? 'bg-emerald-500 text-black'
+                      : 'bg-[#1a1a1a] text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {tf === 'all' ? 'Tutto' : `${tf}M`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="h-[280px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={savingsChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorSavingsPositive" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  axisLine={{ stroke: '#333' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value) => {
+                    const absValue = Math.abs(value);
+                    const formatted = absValue >= 1000 ? `${(absValue / 1000).toFixed(0)}k` : absValue;
+                    return value < 0 ? `-€${formatted}` : `€${formatted}`;
+                  }}
+                  width={55}
+                />
+                <Tooltip content={<SavingsTooltip />} cursor={false} />
+                <Area
+                  type="monotone"
+                  dataKey="risparmio"
+                  stroke="#10b981"
+                  strokeWidth={2}
+                  fill="url(#colorSavingsPositive)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          {/* Custom Legend */}
+          <div className="mt-4 flex items-center justify-center gap-6">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-emerald-500" />
+              <span className="text-xs text-gray-400">Risparmio positivo</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-red-500" />
+              <span className="text-xs text-gray-400">Risparmio negativo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Net Worth History Modal */}
+      <NetWorthHistoryModal
+        isOpen={showNetWorthHistoryModal}
+        onClose={() => setShowNetWorthHistoryModal(false)}
+        history={netWorthHistory}
+        onHistoryUpdated={refetchNetWorthHistory}
+      />
     </div>
   );
 };
