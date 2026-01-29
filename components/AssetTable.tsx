@@ -80,14 +80,14 @@ export const AssetTable: React.FC<AssetTableProps> = ({ assets: initialAssets })
                 )}
               </td>
               <td className="py-4 px-2 text-sm text-right">
-                {asset.type === AssetType.INVESTMENT && asset.changePercent !== undefined && (
+                {(asset.type === AssetType.INVESTMENT || asset.type === AssetType.OTHER) && asset.changePercent !== undefined && (
                    <div className="flex flex-col items-end">
                       <span className={`flex items-center text-xs font-bold ${asset.changePercent >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                         {asset.changePercent >= 0 ? <TrendingUp size={12} className="mr-1" /> : <TrendingDown size={12} className="mr-1" />}
-                        {asset.changePercent}%
+                        {asset.changePercent >= 0 ? '+' : ''}{asset.changePercent}%
                       </span>
                       <span className="text-[10px] text-zinc-600 font-bold tracking-tight">
-                         €{asset.changeValue?.toLocaleString('it-IT')}
+                         {asset.changeValue !== undefined && asset.changeValue >= 0 ? '+' : ''}€{asset.changeValue?.toLocaleString('it-IT')}
                       </span>
                    </div>
                 )}
@@ -99,7 +99,10 @@ export const AssetTable: React.FC<AssetTableProps> = ({ assets: initialAssets })
                       </div>
                    </div>
                 )}
-                {(asset.type === AssetType.BANK || asset.type === AssetType.OTHER) && (
+                {asset.type === AssetType.BANK && (
+                   <span className="text-zinc-600 text-xs">-</span>
+                )}
+                {asset.type === AssetType.OTHER && asset.changePercent === undefined && (
                    <span className="text-zinc-600 text-xs">-</span>
                 )}
               </td>

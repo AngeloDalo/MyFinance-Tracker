@@ -22,7 +22,20 @@ export const PortfolioBreakdown: React.FC<PortfolioBreakdownProps> = ({ assets }
     value: distribution[key]
   }));
 
-  const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899'];
+  const COLORS = [
+    '#10b981', // emerald
+    '#3b82f6', // blue
+    '#f59e0b', // amber
+    '#8b5cf6', // violet
+    '#ec4899', // pink
+    '#06b6d4', // cyan
+    '#84cc16', // lime
+    '#f97316', // orange
+    '#6366f1', // indigo
+    '#ef4444', // red
+    '#14b8a6', // teal
+    '#a855f7', // purple
+  ];
 
   if (data.length === 0) {
     return (
@@ -50,9 +63,10 @@ export const PortfolioBreakdown: React.FC<PortfolioBreakdownProps> = ({ assets }
                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
               ))}
             </Pie>
-            <Tooltip 
+            <Tooltip
                contentStyle={{backgroundColor: '#0a0a0a', border: '1px solid #27272a', borderRadius: '8px'}}
                itemStyle={{color: '#fff', fontSize: '12px'}}
+               formatter={(value: number) => [`€${value.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`, 'Valore']}
             />
           </PieChart>
         </ResponsiveContainer>

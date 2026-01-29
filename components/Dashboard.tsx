@@ -9,6 +9,8 @@ import { useBanks } from '../hooks/useBanks';
 import { useIncomes } from '../hooks/useIncomes';
 import { useExpenses } from '../hooks/useExpenses';
 import { useNetWorthHistory } from '../hooks/useNetWorthHistory';
+import { useOtherAssets } from '../hooks/useOtherAssets';
+import { getCategoryIcon } from '../types/otherAsset';
 import { FinancialAsset, AssetType, Page } from '../types';
 import { TrendingUp, TrendingDown, Loader2, BarChart3, PiggyBank, History } from 'lucide-react';
 
@@ -21,6 +23,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   const { incomes, currentMonthTotal: monthlyEarnings, loading: incomesLoading } = useIncomes();
   const { expenses, currentMonthTotal: monthlySpending, loading: expensesLoading } = useExpenses();
   const { history: netWorthHistory, loading: netWorthLoading, saveNetWorth, refetch: refetchNetWorthHistory } = useNetWorthHistory();
+  const { assets: otherAssets, categories: otherAssetCategories, totalValue: otherAssetsTotal, loading: otherAssetsLoading } = useOtherAssets();
 
   // Modal state
   const [showNetWorthHistoryModal, setShowNetWorthHistoryModal] = useState(false);
@@ -29,7 +32,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   const [incomeExpenseTimeframe, setIncomeExpenseTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
   const [savingsTimeframe, setSavingsTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
 
-  // Convert banks to FinancialAsset format
+  // Convert banks and other assets to FinancialAsset format
   const assets = useMemo<FinancialAsset[]>(() => {
     const bankAssets: FinancialAsset[] = activeBanks.map(bank => ({
       id: bank.id,
@@ -41,8 +44,26 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
       isHidden: false,
     }));
 
-    return bankAssets;
-  }, [activeBanks]);
+    const otherAssetsFormatted: FinancialAsset[] = otherAssets.map(asset => {
+      const gainLoss = asset.current_value - asset.purchase_price;
+      const changePercent = asset.purchase_price > 0
+        ? ((asset.current_value - asset.purchase_price) / asset.purchase_price) * 100
+        : 0;
+      return {
+        id: asset.id,
+        name: asset.name,
+        type: AssetType.OTHER,
+        value: asset.current_value,
+        icon: getCategoryIcon(asset.category, otherAssetCategories),
+        category: asset.category as any,
+        changePercent: Math.round(changePercent * 10) / 10,
+        changeValue: gainLoss,
+        isHidden: false,
+      };
+    });
+
+    return [...bankAssets, ...otherAssetsFormatted];
+  }, [activeBanks, otherAssets]);
 
   // Calculate metrics from real data
   const totalAssetsValue = useMemo(() => {
@@ -57,10 +78,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
 
   // Save net worth to history when it changes
   useEffect(() => {
-    if (!banksLoading && netWorth !== 0) {
+    if (!banksLoading && !otherAssetsLoading && netWorth !== 0) {
       saveNetWorth(netWorth);
     }
-  }, [netWorth, banksLoading, saveNetWorth]);
+  }, [netWorth, banksLoading, otherAssetsLoading, saveNetWorth]);
 
   // Calculate monthly savings (entrate - uscite)
   const monthlySavings = monthlyEarnings - monthlySpending;
@@ -226,7 +247,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
     return null;
   };
 
-  if (banksLoading || incomesLoading || expensesLoading || netWorthLoading) {
+  if (banksLoading || incomesLoading || expensesLoading || netWorthLoading || otherAssetsLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -346,6 +367,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
             >
               Gestisci Banche
+            </button>
+            <button
+              onClick={() => setCurrentPage('altre_attivita')}
+              className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
+            >
+              Altre Attività
             </button>
           </div>
         </div>

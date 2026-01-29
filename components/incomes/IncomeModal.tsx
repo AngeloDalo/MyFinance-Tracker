@@ -41,6 +41,9 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
   const [newCategoryIcon, setNewCategoryIcon] = useState('💰');
   const [creatingCategory, setCreatingCategory] = useState(false);
 
+  // Temporarily store newly created category until props update
+  const [justCreatedCategory, setJustCreatedCategory] = useState<IncomeCategory | null>(null);
+
   // Category search
   const [categorySearch, setCategorySearch] = useState('');
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
@@ -56,8 +59,10 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
     return sorted.filter(cat => cat.name.toLowerCase().includes(search));
   }, [categories, categorySearch]);
 
-  // Get selected category name for display
-  const selectedCategory = categories.find(c => c.id === categoryId);
+  // Get selected category name for display (check justCreatedCategory first)
+  const selectedCategory = justCreatedCategory?.id === categoryId
+    ? justCreatedCategory
+    : categories.find(c => c.id === categoryId);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -94,6 +99,7 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
       setNewCategoryIcon('💰');
       setCategorySearch('');
       setShowCategoryDropdown(false);
+      setJustCreatedCategory(null);
     }
   }, [isOpen, income, banks]);
 
@@ -162,6 +168,7 @@ export const IncomeModal: React.FC<IncomeModalProps> = ({
     setCreatingCategory(false);
 
     if (result.success && result.category) {
+      setJustCreatedCategory(result.category);
       setCategoryId(result.category.id);
       setShowNewCategory(false);
       setNewCategoryName('');

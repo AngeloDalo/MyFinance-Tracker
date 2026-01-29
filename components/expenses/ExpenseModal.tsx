@@ -42,6 +42,9 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   const [newCategoryIcon, setNewCategoryIcon] = useState('🛒');
   const [creatingCategory, setCreatingCategory] = useState(false);
 
+  // Temporarily store newly created category until props update
+  const [justCreatedCategory, setJustCreatedCategory] = useState<ExpenseCategory | null>(null);
+
   // Category search
   const [categorySearch, setCategorySearch] = useState('');
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
@@ -57,8 +60,10 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
     return sorted.filter(cat => cat.name.toLowerCase().includes(search));
   }, [categories, categorySearch]);
 
-  // Get selected category name for display
-  const selectedCategory = categories.find(c => c.id === categoryId);
+  // Get selected category name for display (check justCreatedCategory first)
+  const selectedCategory = justCreatedCategory?.id === categoryId
+    ? justCreatedCategory
+    : categories.find(c => c.id === categoryId);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -95,6 +100,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       setNewCategoryIcon('🛒');
       setCategorySearch('');
       setShowCategoryDropdown(false);
+      setJustCreatedCategory(null);
     }
   }, [isOpen, expense, banks]);
 
@@ -163,6 +169,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
     setCreatingCategory(false);
 
     if (result.success && result.category) {
+      setJustCreatedCategory(result.category);
       setCategoryId(result.category.id);
       setShowNewCategory(false);
       setNewCategoryName('');
