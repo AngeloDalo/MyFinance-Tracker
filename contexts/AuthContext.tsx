@@ -21,6 +21,10 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<{ error: Error | null }>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
+  updatePassword: (currentPassword: string, newPassword: string) => Promise<{ error: Error | null }>;
+  deleteAccount: () => Promise<{ error: Error | null }>;
+  uploadAvatar: (file: File) => Promise<{ url: string | null; error: Error | null }>;
+  deleteAvatar: () => Promise<{ error: Error | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -272,6 +276,153 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  // Update password (requires current password verification)
+  const updatePassword = async (currentPassword: string, newPassword: string) => {
+    if (!user?.email) {
+      return { error: new Error('Nessun utente connesso') };
+    }
+
+    try {
+      // Verify current password using a separate Supabase client to avoid session update
+      const { createClient } = await import('@supabase/supabase-js');
+      const tempClient = createClient(
+        import.meta.env.VITE_SUPABASE_URL,
+        import.meta.env.VITE_SUPABASE_ANON_KEY,
+        { auth: { persistSession: false, autoRefreshToken: false } }
+      );
+
+      const { error: verifyError } = await tempClient.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      });
+
+      if (verifyError) {
+        return { error: new Error('Password attuale non corretta') };
+      }
+
+      // If verification succeeded, update the password with the main client
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+
+      if (updateError) {
+        return { error: updateError };
+      }
+
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
+    }
+  };
+
+  // Delete account
+  const deleteAccount = async () => {
+    if (!user) {
+      return { error: new Error('Nessun utente connesso') };
+    }
+
+    try {
+      // First delete avatar from storage if exists
+      if (profile?.avatar_url) {
+        const avatarPath = `${user.id}/avatar`;
+        await supabase.storage.from('avatars').remove([avatarPath]);
+      }
+
+      // Call RPC function to delete user account
+      // This requires a database function with SECURITY DEFINER
+      const { error } = await supabase.rpc('delete_user_account');
+
+      if (error) {
+        return { error };
+      }
+
+      // Sign out locally
+      await signOut();
+
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
+    }
+  };
+
+  // Upload avatar
+  const uploadAvatar = async (file: File) => {
+    if (!user) {
+      return { url: null, error: new Error('Nessun utente connesso') };
+    }
+
+    try {
+      const fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const fileName = `${user.id}/avatar.${fileExt}`;
+
+      // Upload to storage (upsert to replace existing)
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) {
+        return { url: null, error: uploadError };
+      }
+
+      // Get public URL
+      const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
+      const avatarUrl = `${data.publicUrl}?t=${Date.now()}`; // Add timestamp to bust cache
+
+      // Update profile with new avatar URL
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: avatarUrl })
+        .eq('id', user.id);
+
+      if (profileError) {
+        return { url: null, error: profileError };
+      }
+
+      // Refresh profile
+      const updatedProfile = await fetchProfile(user.id);
+      setProfile(updatedProfile);
+
+      return { url: avatarUrl, error: null };
+    } catch (error) {
+      return { url: null, error: error as Error };
+    }
+  };
+
+  // Delete avatar
+  const deleteAvatar = async () => {
+    if (!user) {
+      return { error: new Error('Nessun utente connesso') };
+    }
+
+    try {
+      // List all files in user's avatar folder
+      const { data: files } = await supabase.storage
+        .from('avatars')
+        .list(user.id);
+
+      if (files && files.length > 0) {
+        const filesToDelete = files.map((f) => `${user.id}/${f.name}`);
+        await supabase.storage.from('avatars').remove(filesToDelete);
+      }
+
+      // Update profile to remove avatar URL
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: null })
+        .eq('id', user.id);
+
+      if (profileError) {
+        return { error: profileError };
+      }
+
+      // Refresh profile
+      const updatedProfile = await fetchProfile(user.id);
+      setProfile(updatedProfile);
+
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
+    }
+  };
+
   const value = {
     user,
     profile,
@@ -282,6 +433,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     signOut,
     updateProfile,
     resetPassword,
+    updatePassword,
+    deleteAccount,
+    uploadAvatar,
+    deleteAvatar,
   };
 
   return (

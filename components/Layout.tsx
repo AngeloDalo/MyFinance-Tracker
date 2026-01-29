@@ -99,9 +99,19 @@ export const Layout: React.FC<LayoutProps> = ({
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-black text-xs cursor-pointer hover:bg-emerald-400 transition-colors"
+                className="h-8 w-8 rounded-full overflow-hidden flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all"
               >
-                {getInitials()}
+                {profile?.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="w-full h-full bg-emerald-500 flex items-center justify-center font-bold text-black text-xs">
+                    {getInitials()}
+                  </span>
+                )}
               </button>
 
               {/* Dropdown Menu */}
