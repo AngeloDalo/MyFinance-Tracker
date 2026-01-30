@@ -10,7 +10,9 @@ import { useIncomes } from '../hooks/useIncomes';
 import { useExpenses } from '../hooks/useExpenses';
 import { useNetWorthHistory } from '../hooks/useNetWorthHistory';
 import { useOtherAssets } from '../hooks/useOtherAssets';
+import { useLoans } from '../hooks/useLoans';
 import { getCategoryIcon } from '../types/otherAsset';
+import { getLoanPurposeIcon } from '../types/loan';
 import { FinancialAsset, AssetType, Page } from '../types';
 import { TrendingUp, TrendingDown, Loader2, BarChart3, PiggyBank, History } from 'lucide-react';
 
@@ -24,6 +26,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   const { expenses, currentMonthTotal: monthlySpending, loading: expensesLoading } = useExpenses();
   const { history: netWorthHistory, loading: netWorthLoading, saveNetWorth, refetch: refetchNetWorthHistory } = useNetWorthHistory();
   const { assets: otherAssets, categories: otherAssetCategories, totalValue: otherAssetsTotal, loading: otherAssetsLoading } = useOtherAssets();
+  const { loans, totalRemainingDebt, loading: loansLoading } = useLoans();
 
   // Modal state
   const [showNetWorthHistoryModal, setShowNetWorthHistoryModal] = useState(false);
@@ -32,7 +35,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   const [incomeExpenseTimeframe, setIncomeExpenseTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
   const [savingsTimeframe, setSavingsTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
 
-  // Convert banks and other assets to FinancialAsset format
+  // Convert banks, other assets, and loans to FinancialAsset format
   const assets = useMemo<FinancialAsset[]>(() => {
     const bankAssets: FinancialAsset[] = activeBanks.map(bank => ({
       id: bank.id,
@@ -62,26 +65,48 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
       };
     });
 
-    return [...bankAssets, ...otherAssetsFormatted];
-  }, [activeBanks, otherAssets]);
+    // Add loans as negative assets (debts)
+    const loanAssets: FinancialAsset[] = loans
+      .filter(loan => !loan.is_completed)
+      .map(loan => {
+        const remaining = (loan.payments || [])
+          .filter(p => !p.is_paid)
+          .reduce((sum, p) => sum + p.amount, 0);
+        return {
+          id: loan.id,
+          name: `${loan.institution} - ${loan.purpose}`,
+          type: AssetType.LOAN,
+          value: -remaining, // Negative value for debts
+          icon: getLoanPurposeIcon(loan.purpose),
+          remainingAmount: remaining,
+          isHidden: false,
+        };
+      });
+
+    return [...bankAssets, ...otherAssetsFormatted, ...loanAssets];
+  }, [activeBanks, otherAssets, loans]);
 
   // Calculate metrics from real data
   const totalAssetsValue = useMemo(() => {
-    return assets.reduce((acc, curr) => acc + (curr.value > 0 ? curr.value : 0), 0);
+    // Only positive values (banks + other assets, excluding loans)
+    return assets
+      .filter(a => a.type !== AssetType.LOAN)
+      .reduce((acc, curr) => acc + (curr.value > 0 ? curr.value : 0), 0);
   }, [assets]);
 
   const totalDebts = useMemo(() => {
-    return assets.reduce((acc, curr) => acc + (curr.value < 0 ? Math.abs(curr.value) : 0), 0);
-  }, [assets]);
+    // Sum of all loan remaining amounts
+    return totalRemainingDebt;
+  }, [totalRemainingDebt]);
 
   const netWorth = totalAssetsValue - totalDebts;
 
-  // Save net worth to history when it changes
+  // Save total assets value to history when it changes
   useEffect(() => {
-    if (!banksLoading && !otherAssetsLoading && netWorth !== 0) {
-      saveNetWorth(netWorth);
+    if (!banksLoading && !otherAssetsLoading && !loansLoading && totalAssetsValue !== 0) {
+      saveNetWorth(totalAssetsValue);
     }
-  }, [netWorth, banksLoading, otherAssetsLoading, saveNetWorth]);
+  }, [totalAssetsValue, banksLoading, otherAssetsLoading, loansLoading, saveNetWorth]);
 
   // Calculate monthly savings (entrate - uscite)
   const monthlySavings = monthlyEarnings - monthlySpending;
@@ -247,7 +272,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
     return null;
   };
 
-  if (banksLoading || incomesLoading || expensesLoading || netWorthLoading || otherAssetsLoading) {
+  if (banksLoading || incomesLoading || expensesLoading || netWorthLoading || otherAssetsLoading || loansLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -299,7 +324,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
 
           <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex-1 flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h4 className="text-sm font-bold text-white uppercase tracking-widest">Andamento Patrimoniale</h4>
+              <h4 className="text-sm font-bold text-white uppercase tracking-widest">Andamento Asset</h4>
               <button
                 onClick={() => setShowNetWorthHistoryModal(true)}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors"
@@ -309,7 +334,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               </button>
             </div>
             <div className="flex-1 min-h-[280px]">
-               <NetWorthChart currentNetWorth={netWorth} history={netWorthHistory} />
+               <NetWorthChart currentNetWorth={totalAssetsValue} history={netWorthHistory} />
             </div>
           </div>
         </div>
@@ -373,6 +398,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
             >
               Altre Attività
+            </button>
+            <button
+              onClick={() => setCurrentPage('prestiti')}
+              className="text-[10px] text-blue-400 hover:text-blue-300 font-bold uppercase"
+            >
+              Prestiti
             </button>
           </div>
         </div>

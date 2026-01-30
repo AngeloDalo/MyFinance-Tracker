@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { FinancialAsset, AssetType } from '../types';
 import { Eye, EyeOff, ArrowUpDown, TrendingUp, TrendingDown, Info } from 'lucide-react';
 
@@ -8,9 +8,20 @@ interface AssetTableProps {
 }
 
 export const AssetTable: React.FC<AssetTableProps> = ({ assets: initialAssets }) => {
-  const [assets, setAssets] = useState(initialAssets);
   const [sortKey, setSortKey] = useState<keyof FinancialAsset>('type');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [hiddenAssets, setHiddenAssets] = useState<Set<string>>(new Set());
+
+  // Sort assets based on current sort key and direction
+  const assets = useMemo(() => {
+    return [...initialAssets].sort((a, b) => {
+      const valA = a[sortKey] ?? '';
+      const valB = b[sortKey] ?? '';
+      if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+      if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }, [initialAssets, sortKey, sortDirection]);
 
   const toggleVisibility = (id: string) => {
     const newHidden = new Set(hiddenAssets);
@@ -20,15 +31,12 @@ export const AssetTable: React.FC<AssetTableProps> = ({ assets: initialAssets })
   };
 
   const handleSort = (key: keyof FinancialAsset) => {
-    const sorted = [...assets].sort((a, b) => {
-      const valA = a[key] ?? '';
-      const valB = b[key] ?? '';
-      if (valA < valB) return -1;
-      if (valA > valB) return 1;
-      return 0;
-    });
-    setAssets(sorted);
-    setSortKey(key);
+    if (sortKey === key) {
+      setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortKey(key);
+      setSortDirection('asc');
+    }
   };
 
   if (assets.length === 0) {
@@ -93,10 +101,8 @@ export const AssetTable: React.FC<AssetTableProps> = ({ assets: initialAssets })
                 )}
                 {asset.type === AssetType.LOAN && asset.remainingAmount !== undefined && (
                    <div className="flex flex-col items-end">
-                      <span className="text-zinc-300 text-xs font-bold">Mancanti: €{asset.remainingAmount.toLocaleString('it-IT')}</span>
-                      <div className="w-20 h-1.5 bg-zinc-800 rounded-full mt-1 overflow-hidden">
-                        <div className="h-full bg-emerald-500 w-[45%]"></div>
-                      </div>
+                      <span className="text-red-400 text-xs font-bold">Debito residuo</span>
+                      <span className="text-[10px] text-zinc-500">Da estinguere</span>
                    </div>
                 )}
                 {asset.type === AssetType.BANK && (

@@ -8,6 +8,7 @@ import { Banks } from './pages/Banks';
 import { Incomes } from './pages/Incomes';
 import { Expenses } from './pages/Expenses';
 import { OtherAssets } from './pages/OtherAssets';
+import { Loans } from './pages/Loans';
 import { Settings } from './pages/Settings';
 import { Page } from './types';
 import { Loader2 } from 'lucide-react';
@@ -90,6 +91,8 @@ const AppContent: React.FC = () => {
         return <Expenses />;
       case 'altre_attivita':
         return <OtherAssets />;
+      case 'prestiti':
+        return <Loans />;
       case 'profilo':
         return <Settings />;
       default:
