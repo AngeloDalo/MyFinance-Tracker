@@ -17,6 +17,12 @@ export const supabase = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true,
+      storageKey: 'myfinance-auth',
+    },
+    global: {
+      headers: {
+        'x-client-info': 'myfinance-tracker',
+      },
     },
   }
 )

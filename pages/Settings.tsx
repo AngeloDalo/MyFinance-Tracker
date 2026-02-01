@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   User,
   Mail,
@@ -9,11 +9,18 @@ import {
   X,
   Loader2,
   Settings as SettingsIcon,
+  Link2,
+  ExternalLink,
+  HelpCircle,
+  Trash2,
+  Database,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
 import { AvatarUpload } from '../components/settings/AvatarUpload';
 import { ChangePasswordModal } from '../components/settings/ChangePasswordModal';
 import { DeleteAccountModal } from '../components/settings/DeleteAccountModal';
+import { getGoogleSheetUrl, setGoogleSheetUrl, clearPriceCache } from '../lib/priceService';
 
 const TIMEOUT_OPTIONS = [
   { value: 5, label: '5 minuti' },
@@ -34,6 +41,23 @@ export const Settings: React.FC = () => {
   const [savingTimeout, setSavingTimeout] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  // Google Sheet state
+  const [sheetUrl, setSheetUrl] = useState('');
+  const [isEditingSheet, setIsEditingSheet] = useState(false);
+  const [sheetSaved, setSheetSaved] = useState(false);
+
+  // Data deletion state
+  const [deletingData, setDeletingData] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
+
+  // Load Google Sheet URL on mount
+  useEffect(() => {
+    const savedUrl = getGoogleSheetUrl();
+    console.log('[Settings] URL caricato da localStorage:', savedUrl || '(vuoto)');
+    setSheetUrl(savedUrl);
+  }, []);
 
   // Handlers
   const handleSaveName = async () => {
@@ -58,6 +82,149 @@ export const Settings: React.FC = () => {
     await updateProfile({ inactivity_timeout: value });
     setSavingTimeout(false);
   };
+
+  const handleSaveSheetUrl = () => {
+    const urlToSave = sheetUrl.trim();
+    console.log('[Settings] Salvataggio URL:', urlToSave);
+    setGoogleSheetUrl(urlToSave);
+    clearPriceCache();
+    // Verify it was saved
+    const verified = getGoogleSheetUrl();
+    console.log('[Settings] URL verificato dopo salvataggio:', verified);
+    if (verified !== urlToSave) {
+      console.error('[Settings] ERRORE: URL non salvato correttamente!');
+    }
+    setIsEditingSheet(false);
+    setSheetSaved(true);
+    setTimeout(() => setSheetSaved(false), 3000);
+  };
+
+  const handleCancelSheetEdit = () => {
+    setSheetUrl(getGoogleSheetUrl());
+    setIsEditingSheet(false);
+  };
+
+  // Data deletion handlers
+  const deleteAllData = async (type: string) => {
+    if (!user) return;
+
+    setDeletingData(type);
+    setDeleteConfirm(null);
+
+    try {
+      switch (type) {
+        case 'incomes':
+          // Delete all incomes for the user
+          const { error: incomesError } = await supabase
+            .from('incomes')
+            .delete()
+            .eq('user_id', user.id);
+          if (incomesError) throw incomesError;
+          break;
+
+        case 'expenses':
+          // Delete all expenses for the user
+          const { error: expensesError } = await supabase
+            .from('expenses')
+            .delete()
+            .eq('user_id', user.id);
+          if (expensesError) throw expensesError;
+          break;
+
+        case 'banks':
+          // First delete bank transfers
+          await supabase
+            .from('bank_transfers')
+            .delete()
+            .eq('user_id', user.id);
+          // Then delete banks
+          const { error: banksError } = await supabase
+            .from('banks')
+            .delete()
+            .eq('user_id', user.id);
+          if (banksError) throw banksError;
+          break;
+
+        case 'investments':
+          // Get all investments first
+          const { data: investments } = await supabase
+            .from('investments')
+            .select('id')
+            .eq('user_id', user.id);
+
+          if (investments && investments.length > 0) {
+            const investmentIds = investments.map(i => i.id);
+
+            // Delete dividends (and their linked incomes)
+            const { data: dividends } = await supabase
+              .from('investment_dividends')
+              .select('income_id')
+              .in('investment_id', investmentIds);
+
+            if (dividends) {
+              const incomeIds = dividends.filter(d => d.income_id).map(d => d.income_id);
+              if (incomeIds.length > 0) {
+                await supabase.from('incomes').delete().in('id', incomeIds);
+              }
+            }
+
+            await supabase.from('investment_dividends').delete().in('investment_id', investmentIds);
+            await supabase.from('investment_price_updates').delete().in('investment_id', investmentIds);
+            await supabase.from('investment_transactions').delete().in('investment_id', investmentIds);
+          }
+
+          const { error: investmentsError } = await supabase
+            .from('investments')
+            .delete()
+            .eq('user_id', user.id);
+          if (investmentsError) throw investmentsError;
+          break;
+
+        case 'loans':
+          // Get all loans first
+          const { data: loans } = await supabase
+            .from('loans')
+            .select('id')
+            .eq('user_id', user.id);
+
+          if (loans && loans.length > 0) {
+            const loanIds = loans.map(l => l.id);
+            await supabase.from('loan_payments').delete().in('loan_id', loanIds);
+          }
+
+          const { error: loansError } = await supabase
+            .from('loans')
+            .delete()
+            .eq('user_id', user.id);
+          if (loansError) throw loansError;
+          break;
+
+        case 'other_assets':
+          const { error: assetsError } = await supabase
+            .from('other_assets')
+            .delete()
+            .eq('user_id', user.id);
+          if (assetsError) throw assetsError;
+          break;
+      }
+
+      setDeleteSuccess(type);
+      setTimeout(() => setDeleteSuccess(null), 3000);
+    } catch (err) {
+      console.error(`Error deleting ${type}:`, err);
+    } finally {
+      setDeletingData(null);
+    }
+  };
+
+  const dataDeleteOptions = [
+    { key: 'incomes', label: 'Entrate', icon: '💰', description: 'Tutte le entrate registrate' },
+    { key: 'expenses', label: 'Uscite', icon: '💸', description: 'Tutte le uscite registrate' },
+    { key: 'banks', label: 'Banche', icon: '🏦', description: 'Banche e trasferimenti' },
+    { key: 'investments', label: 'Investimenti', icon: '📈', description: 'Investimenti, transazioni e dividendi' },
+    { key: 'loans', label: 'Prestiti', icon: '💳', description: 'Prestiti e pagamenti' },
+    { key: 'other_assets', label: 'Altre Attività', icon: '🏠', description: 'Tutte le altre attività' },
+  ];
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
@@ -194,6 +361,112 @@ export const Settings: React.FC = () => {
         </div>
       </div>
 
+      {/* Integrations Section */}
+      <div className="bg-[#111] border border-gray-800 rounded-xl p-5">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+            <Link2 className="w-5 h-5 text-blue-500" />
+          </div>
+          <h2 className="text-lg font-medium text-white">Integrazioni</h2>
+        </div>
+
+        <div className="space-y-4">
+          {/* Google Sheet per Prezzi */}
+          <div className="p-4 bg-[#1a1a1a] rounded-lg">
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <p className="text-white font-medium">Google Fogli - Prezzi Investimenti</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Sincronizza automaticamente i prezzi dei tuoi investimenti da un foglio Google
+                </p>
+              </div>
+              <a
+                href="https://docs.google.com/spreadsheets"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1.5 text-gray-400 hover:text-white transition-colors"
+                title="Apri Google Fogli"
+              >
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            </div>
+
+            {/* Istruzioni */}
+            <div className="mb-4 p-3 bg-[#0a0a0a] rounded-lg border border-gray-800">
+              <div className="flex items-start gap-2">
+                <HelpCircle className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                <div className="text-xs text-gray-400 space-y-1">
+                  <p><strong className="text-gray-300">Struttura del foglio:</strong></p>
+                  <ul className="list-disc list-inside space-y-0.5 ml-1 mb-2">
+                    <li><strong>Colonna A</strong> (dalla riga 2): Ticker dell'asset</li>
+                    <li><strong>Colonna E</strong> (dalla riga 2): Prezzo in EUR</li>
+                  </ul>
+                  <p><strong className="text-gray-300">Come configurare:</strong></p>
+                  <ol className="list-decimal list-inside space-y-0.5 ml-1">
+                    <li>Usa <code className="text-blue-400">=GOOGLEFINANCE("TICKER","price")</code> nella colonna E per i prezzi automatici</li>
+                    <li>Vai su <strong>File &gt; Condividi &gt; Pubblica sul web</strong> e seleziona <strong>CSV</strong></li>
+                    <li>Copia l'URL pubblicato e incollalo qui sotto</li>
+                  </ol>
+                  <p className="mt-2 text-emerald-400/80">
+                    Premi il pulsante "Sincronizza" nella pagina Investimenti per aggiornare i prezzi.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Input URL */}
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-1.5">
+                URL del Foglio Pubblicato (CSV)
+              </label>
+              {isEditingSheet ? (
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="url"
+                    value={sheetUrl}
+                    onChange={(e) => setSheetUrl(e.target.value)}
+                    placeholder="https://docs.google.com/spreadsheets/d/.../export?format=csv"
+                    className="w-full px-3 py-2 bg-[#0a0a0a] border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors"
+                    autoFocus
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={handleCancelSheetEdit}
+                      className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
+                    >
+                      Annulla
+                    </button>
+                    <button
+                      onClick={handleSaveSheetUrl}
+                      className="px-3 py-1.5 text-sm bg-emerald-500 hover:bg-emerald-400 text-black font-medium rounded-lg transition-colors"
+                    >
+                      Salva
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setIsEditingSheet(true)}
+                  className="w-full text-left px-3 py-2 bg-[#0a0a0a] border border-gray-700 rounded-lg text-sm hover:border-emerald-500 transition-colors"
+                >
+                  {sheetUrl ? (
+                    <span className="text-emerald-400 truncate block">{sheetUrl}</span>
+                  ) : (
+                    <span className="text-gray-500">Clicca per aggiungere l'URL del foglio</span>
+                  )}
+                </button>
+              )}
+              {sheetSaved && (
+                <p className="text-xs text-emerald-400 mt-2 flex items-center gap-1">
+                  <Check className="w-3 h-3" />
+                  URL salvato correttamente
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Security Section */}
       <div className="bg-[#111] border border-gray-800 rounded-xl p-5">
         <div className="flex items-center gap-3 mb-6">
@@ -217,6 +490,80 @@ export const Settings: React.FC = () => {
             </svg>
           </div>
         </button>
+      </div>
+
+      {/* Data Management Section */}
+      <div className="bg-[#111] border border-amber-500/30 rounded-xl p-5">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center">
+            <Database className="w-5 h-5 text-amber-500" />
+          </div>
+          <div>
+            <h2 className="text-lg font-medium text-amber-400">Gestione Dati</h2>
+            <p className="text-xs text-gray-500">Cancella categorie specifiche di dati</p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {dataDeleteOptions.map((option) => (
+            <div key={option.key} className="flex items-center justify-between p-3 bg-[#1a1a1a] rounded-lg">
+              <div className="flex items-center gap-3">
+                <span className="text-xl">{option.icon}</span>
+                <div>
+                  <p className="text-white font-medium">{option.label}</p>
+                  <p className="text-xs text-gray-500">{option.description}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {deleteSuccess === option.key && (
+                  <span className="text-emerald-400 text-xs flex items-center gap-1">
+                    <Check className="w-3 h-3" />
+                    Cancellato
+                  </span>
+                )}
+
+                {deleteConfirm === option.key ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-amber-400">Confermi?</span>
+                    <button
+                      onClick={() => deleteAllData(option.key)}
+                      disabled={deletingData !== null}
+                      className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-400 transition-colors disabled:opacity-50"
+                    >
+                      {deletingData === option.key ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        'Si'
+                      )}
+                    </button>
+                    <button
+                      onClick={() => setDeleteConfirm(null)}
+                      disabled={deletingData !== null}
+                      className="px-2 py-1 text-xs bg-gray-700 text-white rounded hover:bg-gray-600 transition-colors disabled:opacity-50"
+                    >
+                      No
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setDeleteConfirm(option.key)}
+                    disabled={deletingData !== null}
+                    className="p-2 text-gray-400 hover:text-red-400 transition-colors disabled:opacity-50"
+                    title={`Cancella tutte le ${option.label.toLowerCase()}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-xs text-amber-400/70 mt-4 flex items-start gap-2">
+          <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-0.5" />
+          La cancellazione dei dati e permanente e non puo essere annullata.
+        </p>
       </div>
 
       {/* Danger Zone */}

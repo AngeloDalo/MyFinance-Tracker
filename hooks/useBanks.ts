@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Bank, BankTransfer, CreateBankData, UpdateBankData, CreateTransferData } from '../types/bank';
@@ -50,6 +50,9 @@ export const useBanks = () => {
     }
   }, [user]);
 
+  // Track if we've already loaded for this user
+  const loadedUserRef = useRef<string | null>(null);
+
   // Initial fetch
   useEffect(() => {
     let isMounted = true;
@@ -62,7 +65,14 @@ export const useBanks = () => {
           setLoading(false);
           setBanks([]);
           setTransfers([]);
+          loadedUserRef.current = null;
         }
+        return;
+      }
+
+      // Skip if already loaded for this user
+      if (loadedUserRef.current === user.id) {
+        setLoading(false);
         return;
       }
 
@@ -71,9 +81,8 @@ export const useBanks = () => {
         if (isMounted) {
           console.warn('Banks loading timeout - stopping loader');
           setLoading(false);
-          setError('Timeout nel caricamento. Riprova.');
         }
-      }, 10000); // 10 second timeout
+      }, 60000);
 
       try {
         setLoading(true);
@@ -115,6 +124,8 @@ export const useBanks = () => {
         } else {
           setTransfers(transfersData || []);
         }
+
+        loadedUserRef.current = user.id;
       } catch (err) {
         if (isMounted) {
           console.error('Error loading data:', err);
@@ -136,7 +147,7 @@ export const useBanks = () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [user]);
+  }, [user?.id]);
 
   // Create a new bank
   const createBank = async (data: CreateBankData): Promise<{ success: boolean; error?: string }> => {

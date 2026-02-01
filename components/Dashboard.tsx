@@ -11,8 +11,10 @@ import { useExpenses } from '../hooks/useExpenses';
 import { useNetWorthHistory } from '../hooks/useNetWorthHistory';
 import { useOtherAssets } from '../hooks/useOtherAssets';
 import { useLoans } from '../hooks/useLoans';
+import { useInvestments } from '../hooks/useInvestments';
 import { getCategoryIcon } from '../types/otherAsset';
 import { getLoanPurposeIcon } from '../types/loan';
+import { getCategoryIcon as getInvestmentCategoryIcon, getCategoryLabel } from '../types/investment';
 import { FinancialAsset, AssetType, Page } from '../types';
 import { TrendingUp, TrendingDown, Loader2, BarChart3, PiggyBank, History } from 'lucide-react';
 
@@ -27,6 +29,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   const { history: netWorthHistory, loading: netWorthLoading, saveNetWorth, refetch: refetchNetWorthHistory } = useNetWorthHistory();
   const { assets: otherAssets, categories: otherAssetCategories, totalValue: otherAssetsTotal, loading: otherAssetsLoading } = useOtherAssets();
   const { loans, totalRemainingDebt, loading: loansLoading } = useLoans();
+  const { openInvestments, totalCurrentValue: investmentsTotal, loading: investmentsLoading } = useInvestments();
 
   // Modal state
   const [showNetWorthHistoryModal, setShowNetWorthHistoryModal] = useState(false);
@@ -83,8 +86,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
         };
       });
 
-    return [...bankAssets, ...otherAssetsFormatted, ...loanAssets];
-  }, [activeBanks, otherAssets, loans]);
+    // Add investments
+    const investmentAssets: FinancialAsset[] = openInvestments.map(inv => {
+      const pnlPercent = inv.unrealized_pnl_percent || 0;
+      return {
+        id: inv.id,
+        name: `${inv.asset_name} (${inv.isin_ticker})`,
+        type: AssetType.INVESTMENT,
+        value: inv.current_value || 0,
+        icon: getInvestmentCategoryIcon(inv.category),
+        category: getCategoryLabel(inv.category) as any,
+        changePercent: Math.round(pnlPercent * 10) / 10,
+        changeValue: inv.unrealized_pnl || 0,
+        isHidden: false,
+      };
+    });
+
+    return [...bankAssets, ...investmentAssets, ...otherAssetsFormatted, ...loanAssets];
+  }, [activeBanks, otherAssets, loans, openInvestments]);
 
   // Calculate metrics from real data
   const totalAssetsValue = useMemo(() => {
@@ -103,10 +122,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
 
   // Save total assets value to history when it changes
   useEffect(() => {
-    if (!banksLoading && !otherAssetsLoading && !loansLoading && totalAssetsValue !== 0) {
+    if (!banksLoading && !otherAssetsLoading && !loansLoading && !investmentsLoading && totalAssetsValue !== 0) {
       saveNetWorth(totalAssetsValue);
     }
-  }, [totalAssetsValue, banksLoading, otherAssetsLoading, loansLoading, saveNetWorth]);
+  }, [totalAssetsValue, banksLoading, otherAssetsLoading, loansLoading, investmentsLoading, saveNetWorth]);
 
   // Calculate monthly savings (entrate - uscite)
   const monthlySavings = monthlyEarnings - monthlySpending;
@@ -272,7 +291,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
     return null;
   };
 
-  if (banksLoading || incomesLoading || expensesLoading || netWorthLoading || otherAssetsLoading || loansLoading) {
+  if (banksLoading || incomesLoading || expensesLoading || netWorthLoading || otherAssetsLoading || loansLoading || investmentsLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -392,6 +411,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
             >
               Gestisci Banche
+            </button>
+            <button
+              onClick={() => setCurrentPage('investimenti')}
+              className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
+            >
+              Investimenti
             </button>
             <button
               onClick={() => setCurrentPage('altre_attivita')}

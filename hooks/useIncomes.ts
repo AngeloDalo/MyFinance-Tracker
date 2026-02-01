@@ -71,9 +71,8 @@ export const useIncomes = () => {
         if (isMounted) {
           console.warn('Incomes loading timeout - stopping loader');
           setLoading(false);
-          setError('Timeout nel caricamento. Riprova.');
         }
-      }, 10000);
+      }, 30000);
 
       try {
         setLoading(true);

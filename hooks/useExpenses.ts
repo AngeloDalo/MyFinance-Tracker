@@ -74,9 +74,8 @@ export const useExpenses = () => {
         if (isMounted) {
           console.warn('Expenses loading timeout - stopping loader');
           setLoading(false);
-          setError('Timeout nel caricamento. Riprova.');
         }
-      }, 10000);
+      }, 30000);
 
       try {
         setLoading(true);

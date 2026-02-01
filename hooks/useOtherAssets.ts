@@ -71,9 +71,8 @@ export const useOtherAssets = () => {
         if (isMounted) {
           console.warn('Assets loading timeout - stopping loader');
           setLoading(false);
-          setError('Timeout nel caricamento. Riprova.');
         }
-      }, 10000);
+      }, 30000);
 
       try {
         setLoading(true);

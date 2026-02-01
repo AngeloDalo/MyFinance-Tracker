@@ -60,9 +60,8 @@ export const useLoans = () => {
         if (isMounted) {
           console.warn('Loans loading timeout - stopping loader');
           setLoading(false);
-          setError('Timeout nel caricamento. Riprova.');
         }
-      }, 10000);
+      }, 30000);
 
       try {
         setLoading(true);

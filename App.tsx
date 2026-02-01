@@ -9,6 +9,7 @@ import { Incomes } from './pages/Incomes';
 import { Expenses } from './pages/Expenses';
 import { OtherAssets } from './pages/OtherAssets';
 import { Loans } from './pages/Loans';
+import { Investments } from './pages/Investments';
 import { Settings } from './pages/Settings';
 import { Page } from './types';
 import { Loader2 } from 'lucide-react';
@@ -18,6 +19,27 @@ const AppContent: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<Page>('home');
   const [darkMode, setDarkMode] = useState<boolean>(true);
   const [showTimeoutWarning, setShowTimeoutWarning] = useState(false);
+
+  // Diagnostic: Check localStorage at startup
+  useEffect(() => {
+    try {
+      const priceSheetUrl = localStorage.getItem('priceSheetUrl');
+      const authKey = localStorage.getItem('myfinance-auth');
+      console.log('[App] Startup diagnostics:');
+      console.log('  - priceSheetUrl:', priceSheetUrl ? `${priceSheetUrl.substring(0, 50)}...` : '(not set)');
+      console.log('  - myfinance-auth:', authKey ? 'present' : 'not found');
+      console.log('  - localStorage available:', typeof localStorage !== 'undefined');
+
+      // Test localStorage functionality
+      const testKey = '__localStorage_test__';
+      localStorage.setItem(testKey, 'test');
+      const testValue = localStorage.getItem(testKey);
+      localStorage.removeItem(testKey);
+      console.log('  - localStorage write/read test:', testValue === 'test' ? 'OK' : 'FAILED');
+    } catch (e) {
+      console.error('[App] localStorage error:', e);
+    }
+  }, []);
 
   // Inactivity timeout - logout after 20 minutes (or user preference)
   useInactivityTimeout({
@@ -91,6 +113,8 @@ const AppContent: React.FC = () => {
         return <Expenses />;
       case 'altre_attivita':
         return <OtherAssets />;
+      case 'investimenti':
+        return <Investments />;
       case 'prestiti':
         return <Loans />;
       case 'profilo':
