@@ -8,8 +8,8 @@ interface AssetTableProps {
 }
 
 export const AssetTable: React.FC<AssetTableProps> = ({ assets: initialAssets }) => {
-  const [sortKey, setSortKey] = useState<keyof FinancialAsset>('type');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [sortKey, setSortKey] = useState<keyof FinancialAsset>('value');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [hiddenAssets, setHiddenAssets] = useState<Set<string>>(new Set());
 
   // Sort assets based on current sort key and direction
