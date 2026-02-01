@@ -227,23 +227,23 @@ export const Settings: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-2xl mx-auto">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white">Impostazioni</h1>
-        <p className="text-gray-400 text-sm mt-1">Gestisci il tuo account e le preferenze</p>
+        <h1 className="text-xl sm:text-2xl font-bold text-white">Impostazioni</h1>
+        <p className="text-gray-400 text-xs sm:text-sm mt-1">Gestisci il tuo account e le preferenze</p>
       </div>
 
       {/* Profile Section */}
-      <div className="bg-[#111] border border-gray-800 rounded-xl p-5">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
-            <User className="w-5 h-5 text-emerald-500" />
+      <div className="bg-[#111] border border-gray-800 rounded-xl p-4 sm:p-5">
+        <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+            <User className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500" />
           </div>
-          <h2 className="text-lg font-medium text-white">Profilo</h2>
+          <h2 className="text-base sm:text-lg font-medium text-white">Profilo</h2>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-6">
+        <div className="flex flex-col md:flex-row gap-4 sm:gap-6">
           {/* Avatar */}
           <div className="flex-shrink-0">
             <AvatarUpload
@@ -322,33 +322,33 @@ export const Settings: React.FC = () => {
       </div>
 
       {/* Preferences Section */}
-      <div className="bg-[#111] border border-gray-800 rounded-xl p-5">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gray-800 rounded-lg flex items-center justify-center">
-            <SettingsIcon className="w-5 h-5 text-gray-400" />
+      <div className="bg-[#111] border border-gray-800 rounded-xl p-4 sm:p-5">
+        <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-800 rounded-lg flex items-center justify-center">
+            <SettingsIcon className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
           </div>
-          <h2 className="text-lg font-medium text-white">Preferenze</h2>
+          <h2 className="text-base sm:text-lg font-medium text-white">Preferenze</h2>
         </div>
 
         <div className="space-y-4">
           {/* Inactivity Timeout */}
-          <div className="flex items-center justify-between p-3 bg-[#1a1a1a] rounded-lg">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-[#1a1a1a] rounded-lg">
             <div className="flex items-center gap-3">
-              <Clock className="w-5 h-5 text-gray-400" />
+              <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 flex-shrink-0" />
               <div>
-                <p className="text-white font-medium">Timeout Inattivita</p>
-                <p className="text-xs text-gray-500">
+                <p className="text-sm sm:text-base text-white font-medium">Timeout Inattivita</p>
+                <p className="text-[10px] sm:text-xs text-gray-500">
                   Disconnessione automatica dopo inattivita
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ml-7 sm:ml-0">
               {savingTimeout && <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />}
               <select
                 value={profile?.inactivity_timeout || 20}
                 onChange={(e) => handleTimeoutChange(Number(e.target.value))}
                 disabled={savingTimeout}
-                className="px-3 py-1.5 bg-[#0a0a0a] border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors disabled:opacity-50"
+                className="flex-1 sm:flex-none px-3 py-2 sm:py-1.5 bg-[#0a0a0a] border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors disabled:opacity-50"
               >
                 {TIMEOUT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -493,43 +493,43 @@ export const Settings: React.FC = () => {
       </div>
 
       {/* Data Management Section */}
-      <div className="bg-[#111] border border-amber-500/30 rounded-xl p-5">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center">
-            <Database className="w-5 h-5 text-amber-500" />
+      <div className="bg-[#111] border border-amber-500/30 rounded-xl p-4 sm:p-5">
+        <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-amber-500/20 rounded-lg flex items-center justify-center">
+            <Database className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" />
           </div>
           <div>
-            <h2 className="text-lg font-medium text-amber-400">Gestione Dati</h2>
-            <p className="text-xs text-gray-500">Cancella categorie specifiche di dati</p>
+            <h2 className="text-base sm:text-lg font-medium text-amber-400">Gestione Dati</h2>
+            <p className="text-[10px] sm:text-xs text-gray-500">Cancella categorie specifiche di dati</p>
           </div>
         </div>
 
         <div className="space-y-2">
           {dataDeleteOptions.map((option) => (
-            <div key={option.key} className="flex items-center justify-between p-3 bg-[#1a1a1a] rounded-lg">
-              <div className="flex items-center gap-3">
-                <span className="text-xl">{option.icon}</span>
-                <div>
-                  <p className="text-white font-medium">{option.label}</p>
-                  <p className="text-xs text-gray-500">{option.description}</p>
+            <div key={option.key} className="flex items-center justify-between p-2.5 sm:p-3 bg-[#1a1a1a] rounded-lg">
+              <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                <span className="text-lg sm:text-xl flex-shrink-0">{option.icon}</span>
+                <div className="min-w-0">
+                  <p className="text-sm sm:text-base text-white font-medium truncate">{option.label}</p>
+                  <p className="text-[10px] sm:text-xs text-gray-500 truncate">{option.description}</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 ml-2">
                 {deleteSuccess === option.key && (
-                  <span className="text-emerald-400 text-xs flex items-center gap-1">
+                  <span className="text-emerald-400 text-[10px] sm:text-xs flex items-center gap-1">
                     <Check className="w-3 h-3" />
-                    Cancellato
+                    <span className="hidden sm:inline">Cancellato</span>
                   </span>
                 )}
 
                 {deleteConfirm === option.key ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-amber-400">Confermi?</span>
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <span className="text-[10px] sm:text-xs text-amber-400 hidden sm:inline">Confermi?</span>
                     <button
                       onClick={() => deleteAllData(option.key)}
                       disabled={deletingData !== null}
-                      className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-400 transition-colors disabled:opacity-50"
+                      className="px-2 py-1 text-[10px] sm:text-xs bg-red-500 text-white rounded hover:bg-red-400 transition-colors disabled:opacity-50"
                     >
                       {deletingData === option.key ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
@@ -540,7 +540,7 @@ export const Settings: React.FC = () => {
                     <button
                       onClick={() => setDeleteConfirm(null)}
                       disabled={deletingData !== null}
-                      className="px-2 py-1 text-xs bg-gray-700 text-white rounded hover:bg-gray-600 transition-colors disabled:opacity-50"
+                      className="px-2 py-1 text-[10px] sm:text-xs bg-gray-700 text-white rounded hover:bg-gray-600 transition-colors disabled:opacity-50"
                     >
                       No
                     </button>
@@ -549,7 +549,7 @@ export const Settings: React.FC = () => {
                   <button
                     onClick={() => setDeleteConfirm(option.key)}
                     disabled={deletingData !== null}
-                    className="p-2 text-gray-400 hover:text-red-400 transition-colors disabled:opacity-50"
+                    className="p-1.5 sm:p-2 text-gray-400 hover:text-red-400 transition-colors disabled:opacity-50"
                     title={`Cancella tutte le ${option.label.toLowerCase()}`}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -560,7 +560,7 @@ export const Settings: React.FC = () => {
           ))}
         </div>
 
-        <p className="text-xs text-amber-400/70 mt-4 flex items-start gap-2">
+        <p className="text-[10px] sm:text-xs text-amber-400/70 mt-3 sm:mt-4 flex items-start gap-2">
           <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-0.5" />
           La cancellazione dei dati e permanente e non puo essere annullata.
         </p>

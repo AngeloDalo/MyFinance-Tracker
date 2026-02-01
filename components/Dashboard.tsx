@@ -303,37 +303,38 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top Section: Quick Metrics & Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-3 flex flex-col gap-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
-              <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider mb-1">Patrimonio Netto</p>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="lg:col-span-3 flex flex-col gap-4 sm:gap-6">
+          {/* Metrics Cards - 2 columns on mobile, 3 on tablet+ */}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+            <div className="p-3 sm:p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl col-span-2 md:col-span-1">
+              <p className="text-zinc-500 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">Patrimonio Netto</p>
               <div className="flex items-end justify-between">
-                <h3 className="text-2xl font-bold text-white">€{netWorth.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-white">€{netWorth.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</h3>
                 {netWorth > 0 && (
-                  <span className="text-emerald-400 text-xs flex items-center mb-1">
+                  <span className="text-emerald-400 text-[10px] sm:text-xs flex items-center mb-1">
                     <TrendingUp size={12} className="mr-1" /> Attivo
                   </span>
                 )}
               </div>
             </div>
-            <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
-              <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider mb-1">Totale Asset</p>
-              <div className="flex items-end justify-between">
-                <h3 className="text-2xl font-bold text-white">€{totalAssetsValue.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</h3>
-                <span className="text-zinc-600 text-[10px] uppercase font-bold mb-1">Attività Lorde</span>
+            <div className="p-3 sm:p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+              <p className="text-zinc-500 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">Totale Asset</p>
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between">
+                <h3 className="text-lg sm:text-2xl font-bold text-white">€{totalAssetsValue.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</h3>
+                <span className="text-zinc-600 text-[9px] sm:text-[10px] uppercase font-bold mt-1 sm:mt-0 sm:mb-1">Attività</span>
               </div>
             </div>
-            <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
-              <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider mb-1">Totale Debiti</p>
-              <div className="flex items-end justify-between">
-                <h3 className={`text-2xl font-bold ${totalDebts > 0 ? 'text-red-500' : 'text-white'}`}>
+            <div className="p-3 sm:p-4 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+              <p className="text-zinc-500 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">Totale Debiti</p>
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between">
+                <h3 className={`text-lg sm:text-2xl font-bold ${totalDebts > 0 ? 'text-red-500' : 'text-white'}`}>
                   €{totalDebts.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
                 </h3>
                 {totalDebts > 0 && (
-                  <span className="text-red-400 text-xs flex items-center mb-1">
+                  <span className="text-red-400 text-[10px] sm:text-xs flex items-center mt-1 sm:mt-0 sm:mb-1">
                     <TrendingDown size={12} className="mr-1" /> Passivo
                   </span>
                 )}
@@ -341,92 +342,92 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
             </div>
           </div>
 
-          <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex-1 flex flex-col">
+          <div className="p-4 sm:p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex-1 flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h4 className="text-sm font-bold text-white uppercase tracking-widest">Andamento Asset</h4>
+              <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-widest">Andamento Asset</h4>
               <button
                 onClick={() => setShowNetWorthHistoryModal(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors"
+                className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors"
               >
                 <History size={12} />
-                Storico
+                <span className="hidden xs:inline">Storico</span>
               </button>
             </div>
-            <div className="flex-1 min-h-[280px]">
+            <div className="flex-1 min-h-[220px] sm:min-h-[280px]">
                <NetWorthChart currentNetWorth={totalAssetsValue} history={netWorthHistory} />
             </div>
           </div>
         </div>
 
         {/* Right Block: Portfolio & Quick Info */}
-        <div className="flex flex-col gap-6">
-          <div className="p-5 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+        <div className="flex flex-col gap-4 sm:gap-6">
+          {/* Portfolio breakdown - hidden on mobile, shown on lg+ */}
+          <div className="hidden lg:block p-5 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
              <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-4">Ripartizione Portfolio</h4>
              <PortfolioBreakdown assets={assets} />
           </div>
 
-          <div className="p-5 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex-1 flex flex-col justify-between">
-             <div className="space-y-4">
-               <div>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Uscite del mese</p>
-                  <button onClick={() => setCurrentPage('uscite')} className="group text-lg font-bold text-red-400 hover:text-red-300 transition-colors flex items-center">
-                     €{monthlySpending.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
-                     <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </button>
-                  {monthlySpending === 0 && (
-                    <p className="text-[10px] text-zinc-600 mt-1">Nessuna uscita registrata</p>
-                  )}
-               </div>
-               <div>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Entrate del mese</p>
-                  <button onClick={() => setCurrentPage('entrate')} className="group text-lg font-bold text-emerald-400 hover:text-emerald-300 transition-colors flex items-center">
-                     €{monthlyEarnings.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
-                     <ArrowUpRight size={14} className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </button>
-               </div>
-             </div>
-             <div className="pt-4 border-t border-zinc-800 mt-4">
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Risparmio del mese</p>
-                <p className={`text-lg font-bold ${monthlySavings >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                   {monthlySavings >= 0 ? '+' : ''}€{monthlySavings.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+          {/* Monthly stats - always visible */}
+          <div className="p-4 sm:p-5 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl flex-1">
+            {/* Mobile: grid layout, Desktop: vertical layout */}
+            <div className="grid grid-cols-3 lg:grid-cols-1 gap-4 lg:gap-0">
+              <div className="lg:mb-4">
+                <p className="text-[9px] sm:text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Uscite mese</p>
+                <button onClick={() => setCurrentPage('uscite')} className="group text-base sm:text-lg font-bold text-red-400 hover:text-red-300 transition-colors flex items-center">
+                   €{monthlySpending.toLocaleString('it-IT', { minimumFractionDigits: 0 })}
+                   <ArrowUpRight size={14} className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block" />
+                </button>
+              </div>
+              <div className="lg:mb-4">
+                <p className="text-[9px] sm:text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Entrate mese</p>
+                <button onClick={() => setCurrentPage('entrate')} className="group text-base sm:text-lg font-bold text-emerald-400 hover:text-emerald-300 transition-colors flex items-center">
+                   €{monthlyEarnings.toLocaleString('it-IT', { minimumFractionDigits: 0 })}
+                   <ArrowUpRight size={14} className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block" />
+                </button>
+              </div>
+              <div className="lg:pt-4 lg:border-t lg:border-zinc-800">
+                <p className="text-[9px] sm:text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Risparmio</p>
+                <p className={`text-base sm:text-lg font-bold ${monthlySavings >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                   {monthlySavings >= 0 ? '+' : ''}€{monthlySavings.toLocaleString('it-IT', { minimumFractionDigits: 0 })}
                 </p>
-                <p className="text-[10px] text-zinc-600 mt-1">
-                  {monthlySavings >= 0 ? 'Stai risparmiando!' : 'Spese superiori alle entrate'}
-                </p>
-             </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Main Bottom Block: Asset List */}
-      <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
-        <div className="flex items-center justify-between mb-6">
-          <h4 className="text-sm font-bold text-white uppercase tracking-widest">Asset & Finanze</h4>
-          <div className="flex items-center gap-4">
+      <div className="p-4 sm:p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 sm:mb-6">
+          <div className="flex items-center justify-between sm:justify-start gap-2">
+            <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-widest">Asset & Finanze</h4>
             {assets.length > 0 && (
-              <span className="text-[10px] text-zinc-500">{assets.length} asset totali</span>
+              <span className="text-[10px] text-zinc-500 bg-zinc-800 px-2 py-0.5 rounded-full">{assets.length}</span>
             )}
+          </div>
+          {/* Mobile: horizontal scroll buttons */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
             <button
               onClick={() => setCurrentPage('banche')}
-              className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
+              className="flex-shrink-0 px-3 py-1.5 text-[10px] sm:text-xs text-emerald-400 hover:text-emerald-300 font-bold uppercase bg-emerald-500/10 rounded-full whitespace-nowrap"
             >
-              Gestisci Banche
+              Banche
             </button>
             <button
               onClick={() => setCurrentPage('investimenti')}
-              className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
+              className="flex-shrink-0 px-3 py-1.5 text-[10px] sm:text-xs text-emerald-400 hover:text-emerald-300 font-bold uppercase bg-emerald-500/10 rounded-full whitespace-nowrap"
             >
               Investimenti
             </button>
             <button
               onClick={() => setCurrentPage('altre_attivita')}
-              className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase"
+              className="flex-shrink-0 px-3 py-1.5 text-[10px] sm:text-xs text-emerald-400 hover:text-emerald-300 font-bold uppercase bg-emerald-500/10 rounded-full whitespace-nowrap"
             >
               Altre Attività
             </button>
             <button
               onClick={() => setCurrentPage('prestiti')}
-              className="text-[10px] text-blue-400 hover:text-blue-300 font-bold uppercase"
+              className="flex-shrink-0 px-3 py-1.5 text-[10px] sm:text-xs text-blue-400 hover:text-blue-300 font-bold uppercase bg-blue-500/10 rounded-full whitespace-nowrap"
             >
               Prestiti
             </button>
@@ -436,20 +437,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
       </div>
 
       {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Income vs Expenses Chart */}
-        <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div className="p-4 sm:p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 sm:mb-6">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-emerald-400" />
-              <h4 className="text-sm font-bold text-white uppercase tracking-widest">Entrate vs Uscite</h4>
+              <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+              <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-widest">Entrate vs Uscite</h4>
             </div>
             <div className="flex rounded-lg overflow-hidden border border-gray-700">
               {(['3', '6', '12', 'all'] as const).map((tf) => (
                 <button
                   key={tf}
                   onClick={() => setIncomeExpenseTimeframe(tf)}
-                  className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium transition-colors ${
                     incomeExpenseTimeframe === tf
                       ? 'bg-emerald-500 text-black'
                       : 'bg-[#1a1a1a] text-gray-400 hover:text-white'
@@ -460,22 +461,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               ))}
             </div>
           </div>
-          <div className="h-[280px] w-full">
+          <div className="h-[220px] sm:h-[280px] w-full -ml-2 sm:ml-0">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={incomeExpenseChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <BarChart data={incomeExpenseChartData} margin={{ top: 10, right: 5, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
                 <XAxis
                   dataKey="month"
-                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  tick={{ fill: '#9ca3af', fontSize: 9 }}
                   axisLine={{ stroke: '#333' }}
                   tickLine={false}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
-                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  tick={{ fill: '#9ca3af', fontSize: 9 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => `€${value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value}`}
-                  width={50}
+                  width={45}
                 />
                 <Tooltip content={<IncomeExpenseTooltip />} cursor={false} />
                 <Bar dataKey="entrate" fill="#10b981" radius={[4, 4, 0, 0]} />
@@ -484,31 +486,31 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
             </ResponsiveContainer>
           </div>
           {/* Custom Legend */}
-          <div className="mt-4 flex items-center justify-center gap-6">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-sm bg-emerald-500" />
-              <span className="text-xs text-gray-400">Entrate</span>
+          <div className="mt-3 sm:mt-4 flex items-center justify-center gap-4 sm:gap-6">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm bg-emerald-500" />
+              <span className="text-[10px] sm:text-xs text-gray-400">Entrate</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-sm bg-red-500" />
-              <span className="text-xs text-gray-400">Uscite</span>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm bg-red-500" />
+              <span className="text-[10px] sm:text-xs text-gray-400">Uscite</span>
             </div>
           </div>
         </div>
 
         {/* Savings Chart */}
-        <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div className="p-4 sm:p-6 rounded-xl bg-zinc-900 border border-zinc-800 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 sm:mb-6">
             <div className="flex items-center gap-2">
-              <PiggyBank className="w-5 h-5 text-emerald-400" />
-              <h4 className="text-sm font-bold text-white uppercase tracking-widest">Risparmi Mensili</h4>
+              <PiggyBank className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+              <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-widest">Risparmi Mensili</h4>
             </div>
             <div className="flex rounded-lg overflow-hidden border border-gray-700">
               {(['3', '6', '12', 'all'] as const).map((tf) => (
                 <button
                   key={tf}
                   onClick={() => setSavingsTimeframe(tf)}
-                  className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium transition-colors ${
                     savingsTimeframe === tf
                       ? 'bg-emerald-500 text-black'
                       : 'bg-[#1a1a1a] text-gray-400 hover:text-white'
@@ -519,9 +521,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               ))}
             </div>
           </div>
-          <div className="h-[280px] w-full">
+          <div className="h-[220px] sm:h-[280px] w-full -ml-2 sm:ml-0">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={savingsChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart data={savingsChartData} margin={{ top: 10, right: 5, left: -10, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorSavingsPositive" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
@@ -531,12 +533,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
                 <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
                 <XAxis
                   dataKey="month"
-                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  tick={{ fill: '#9ca3af', fontSize: 9 }}
                   axisLine={{ stroke: '#333' }}
                   tickLine={false}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
-                  tick={{ fill: '#9ca3af', fontSize: 11 }}
+                  tick={{ fill: '#9ca3af', fontSize: 9 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => {
@@ -544,7 +547,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
                     const formatted = absValue >= 1000 ? `${(absValue / 1000).toFixed(0)}k` : absValue;
                     return value < 0 ? `-€${formatted}` : `€${formatted}`;
                   }}
-                  width={55}
+                  width={45}
                 />
                 <Tooltip content={<SavingsTooltip />} cursor={false} />
                 <Area
@@ -558,14 +561,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
             </ResponsiveContainer>
           </div>
           {/* Custom Legend */}
-          <div className="mt-4 flex items-center justify-center gap-6">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-emerald-500" />
-              <span className="text-xs text-gray-400">Risparmio positivo</span>
+          <div className="mt-3 sm:mt-4 flex items-center justify-center gap-4 sm:gap-6">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500" />
+              <span className="text-[10px] sm:text-xs text-gray-400">Positivo</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-red-500" />
-              <span className="text-xs text-gray-400">Risparmio negativo</span>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-red-500" />
+              <span className="text-[10px] sm:text-xs text-gray-400">Negativo</span>
             </div>
           </div>
         </div>

@@ -57,22 +57,23 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="flex flex-col lg:flex-row min-h-screen">
-      {/* Sidebar - Persistent navigation */}
+      {/* Sidebar - Persistent navigation (handles its own mobile nav) */}
       <Sidebar activePage={currentPage} onPageChange={onPageChange} />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className={`h-16 border-b ${darkMode ? 'border-zinc-800 bg-[#0a0a0a]' : 'border-gray-200 bg-white'} flex items-center justify-between px-6 sticky top-0 z-30`}>
+        {/* Desktop Header - Hidden on mobile (Sidebar handles mobile header) */}
+        <header className={`hidden lg:flex h-16 border-b ${darkMode ? 'border-zinc-800 bg-[#0a0a0a]' : 'border-gray-200 bg-white'} items-center justify-between px-6 sticky top-0 z-30`}>
           <div className="flex items-center space-x-4">
             <h1 className="text-xl font-bold tracking-tight bg-gradient-to-r from-emerald-400 to-green-600 bg-clip-text text-transparent">
               MyFinance Tracker
             </h1>
-            <div className={`hidden md:flex items-center px-3 py-1.5 rounded-full ${darkMode ? 'bg-zinc-900' : 'bg-gray-100'} border ${darkMode ? 'border-zinc-800' : 'border-gray-200'}`}>
+            <div className={`flex items-center px-3 py-1.5 rounded-full ${darkMode ? 'bg-zinc-900' : 'bg-gray-100'} border ${darkMode ? 'border-zinc-800' : 'border-gray-200'}`}>
               <Search className="w-4 h-4 text-gray-500 mr-2" />
               <input
                 type="text"
                 placeholder="Cerca transazioni, asset..."
-                className="bg-transparent text-sm focus:outline-none w-48 lg:w-64"
+                className="bg-transparent text-sm focus:outline-none w-48 xl:w-64"
               />
             </div>
           </div>
@@ -153,7 +154,8 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
+        {/* Main Content - with padding for mobile bottom nav */}
+        <main className="flex-1 p-4 lg:p-8 overflow-y-auto pb-24 lg:pb-8">
           {children}
         </main>
       </div>

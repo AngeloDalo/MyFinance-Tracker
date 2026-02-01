@@ -277,47 +277,47 @@ export const Investments: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Investimenti</h1>
-          <p className="text-gray-400 text-sm mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-white">Investimenti</h1>
+          <p className="text-gray-400 text-xs sm:text-sm mt-1">
             Gestisci il tuo portafoglio di investimenti
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
           <button
             onClick={() => setHideAmounts(!hideAmounts)}
-            className="p-2 text-gray-400 hover:text-white transition-colors"
+            className="p-2 text-gray-400 hover:text-white transition-colors flex-shrink-0"
             title={hideAmounts ? 'Mostra importi' : 'Nascondi importi'}
           >
-            {hideAmounts ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            {hideAmounts ? <EyeOff className="w-4 h-4 sm:w-5 sm:h-5" /> : <Eye className="w-4 h-4 sm:w-5 sm:h-5" />}
           </button>
           <button
             onClick={refreshInvestments}
-            className="p-2 text-gray-400 hover:text-white transition-colors"
+            className="p-2 text-gray-400 hover:text-white transition-colors flex-shrink-0"
             title="Aggiorna"
           >
-            <RefreshCw className="w-5 h-5" />
+            <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
           <button
             onClick={() => setShowSyncModal(true)}
-            className={`flex items-center gap-2 px-4 py-2 font-semibold rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm font-semibold rounded-lg transition-colors flex-shrink-0 ${
               isSheetConfiguredFromHook
                 ? 'bg-blue-500 hover:bg-blue-400 text-white'
                 : 'bg-gray-800 hover:bg-gray-700 text-gray-400'
             }`}
             title={isSheetConfiguredFromHook ? 'Sincronizza prezzi da Google Fogli' : 'Configura Google Fogli nelle impostazioni'}
           >
-            <RefreshCw className="w-5 h-5" />
+            <RefreshCw className="w-4 h-4" />
             <span className="hidden sm:inline">Sincronizza</span>
           </button>
           <button
             onClick={() => setShowImportModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white font-semibold rounded-lg transition-colors"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm bg-gray-800 hover:bg-gray-700 text-white font-semibold rounded-lg transition-colors flex-shrink-0"
           >
-            <Upload className="w-5 h-5" />
+            <Upload className="w-4 h-4" />
             <span className="hidden sm:inline">Importa CSV</span>
           </button>
           <button
@@ -325,55 +325,55 @@ export const Investments: React.FC = () => {
               setEditingInvestment(null);
               setShowCreateModal(true);
             }}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-lg transition-colors"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-lg transition-colors flex-shrink-0"
           >
-            <Plus className="w-5 h-5" />
-            Nuovo
+            <Plus className="w-4 h-4" />
+            <span className="hidden xs:inline">Nuovo</span>
           </button>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
         {/* Total Invested */}
-        <div className="bg-[#111] border border-gray-800 rounded-xl p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-500/10 rounded-lg">
-              <DollarSign className="w-5 h-5 text-blue-500" />
+        <div className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="p-1.5 sm:p-2 bg-blue-500/10 rounded-lg flex-shrink-0">
+              <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500" />
             </div>
-            <div>
-              <p className="text-sm text-gray-400">Investito</p>
-              <p className="text-xl font-bold text-white">{formatCurrency(totalInvested)}</p>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-sm text-gray-400">Investito</p>
+              <p className="text-sm sm:text-xl font-bold text-white truncate">{formatCurrency(totalInvested)}</p>
             </div>
           </div>
         </div>
 
         {/* Current Value */}
-        <div className="bg-[#111] border border-gray-800 rounded-xl p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-emerald-500/10 rounded-lg">
-              <PieChart className="w-5 h-5 text-emerald-500" />
+        <div className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="p-1.5 sm:p-2 bg-emerald-500/10 rounded-lg flex-shrink-0">
+              <PieChart className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500" />
             </div>
-            <div>
-              <p className="text-sm text-gray-400">Valore Attuale</p>
-              <p className="text-xl font-bold text-white">{formatCurrency(totalCurrentValue)}</p>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-sm text-gray-400">Valore</p>
+              <p className="text-sm sm:text-xl font-bold text-white truncate">{formatCurrency(totalCurrentValue)}</p>
             </div>
           </div>
         </div>
 
         {/* Unrealized P&L */}
-        <div className="bg-[#111] border border-gray-800 rounded-xl p-4">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${totalUnrealizedPnl >= 0 ? 'bg-emerald-500/10' : 'bg-red-500/10'}`}>
+        <div className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className={`p-1.5 sm:p-2 rounded-lg flex-shrink-0 ${totalUnrealizedPnl >= 0 ? 'bg-emerald-500/10' : 'bg-red-500/10'}`}>
               {totalUnrealizedPnl >= 0 ? (
-                <TrendingUp className="w-5 h-5 text-emerald-500" />
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500" />
               ) : (
-                <TrendingDown className="w-5 h-5 text-red-500" />
+                <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5 text-red-500" />
               )}
             </div>
-            <div>
-              <p className="text-sm text-gray-400">Gain/Loss</p>
-              <p className={`text-xl font-bold ${totalUnrealizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-sm text-gray-400">Gain/Loss</p>
+              <p className={`text-sm sm:text-xl font-bold truncate ${totalUnrealizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                 {totalUnrealizedPnl >= 0 ? '+' : ''}{formatCurrency(totalUnrealizedPnl)}
               </p>
             </div>
@@ -381,18 +381,18 @@ export const Investments: React.FC = () => {
         </div>
 
         {/* ROI */}
-        <div className="bg-[#111] border border-gray-800 rounded-xl p-4">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${totalUnrealizedPnlPercent >= 0 ? 'bg-emerald-500/10' : 'bg-red-500/10'}`}>
+        <div className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className={`p-1.5 sm:p-2 rounded-lg flex-shrink-0 ${totalUnrealizedPnlPercent >= 0 ? 'bg-emerald-500/10' : 'bg-red-500/10'}`}>
               {totalUnrealizedPnlPercent >= 0 ? (
-                <TrendingUp className="w-5 h-5 text-emerald-500" />
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500" />
               ) : (
-                <TrendingDown className="w-5 h-5 text-red-500" />
+                <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5 text-red-500" />
               )}
             </div>
-            <div>
-              <p className="text-sm text-gray-400">ROI %</p>
-              <p className={`text-xl font-bold ${totalUnrealizedPnlPercent >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-sm text-gray-400">ROI %</p>
+              <p className={`text-sm sm:text-xl font-bold ${totalUnrealizedPnlPercent >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                 {totalUnrealizedPnlPercent >= 0 ? '+' : ''}{hideAmounts ? '***' : totalUnrealizedPnlPercent.toFixed(2)}%
               </p>
             </div>
@@ -401,11 +401,11 @@ export const Investments: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Investments List */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 space-y-3 sm:space-y-4">
           {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
             {/* Search */}
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
@@ -414,34 +414,37 @@ export const Investments: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cerca investimento..."
-                className="w-full pl-10 pr-4 py-2 bg-[#111] border border-gray-800 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full pl-10 pr-4 py-2 text-sm bg-[#111] border border-gray-800 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors"
               />
             </div>
 
-            {/* Status Filter */}
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as 'all' | 'open' | 'closed')}
-              className="px-4 py-2 bg-[#111] border border-gray-800 rounded-lg text-white focus:outline-none focus:border-emerald-500 transition-colors"
-            >
-              <option value="open">Posizioni Aperte</option>
-              <option value="closed">Posizioni Chiuse</option>
-              <option value="all">Tutte</option>
-            </select>
+            {/* Filters Row */}
+            <div className="flex gap-2 sm:gap-3">
+              {/* Status Filter */}
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value as 'all' | 'open' | 'closed')}
+                className="flex-1 sm:flex-none px-3 sm:px-4 py-2 text-sm bg-[#111] border border-gray-800 rounded-lg text-white focus:outline-none focus:border-emerald-500 transition-colors"
+              >
+                <option value="open">Aperte</option>
+                <option value="closed">Chiuse</option>
+                <option value="all">Tutte</option>
+              </select>
 
-            {/* Category Filter */}
-            <select
-              value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value as InvestmentCategory | 'all')}
-              className="px-4 py-2 bg-[#111] border border-gray-800 rounded-lg text-white focus:outline-none focus:border-emerald-500 transition-colors"
-            >
-              <option value="all">Tutte le categorie</option>
-              {INVESTMENT_CATEGORIES.map((cat) => (
-                <option key={cat.value} value={cat.value}>
-                  {cat.icon} {cat.label}
-                </option>
-              ))}
-            </select>
+              {/* Category Filter */}
+              <select
+                value={filterCategory}
+                onChange={(e) => setFilterCategory(e.target.value as InvestmentCategory | 'all')}
+                className="flex-1 sm:flex-none px-3 sm:px-4 py-2 text-sm bg-[#111] border border-gray-800 rounded-lg text-white focus:outline-none focus:border-emerald-500 transition-colors"
+              >
+                <option value="all">Categorie</option>
+                {INVESTMENT_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.icon} {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* List */}
@@ -455,7 +458,7 @@ export const Investments: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2 sm:space-y-3">
               {paginatedInvestments.map((investment) => {
                 const isGain = (investment.unrealized_pnl || 0) >= 0;
                 const isOpen = investment.status === 'open' || investment.status === 'partial';
@@ -463,52 +466,54 @@ export const Investments: React.FC = () => {
                 return (
                   <div
                     key={investment.id}
-                    className="bg-[#111] border border-gray-800 rounded-xl p-4 hover:border-gray-700 transition-colors"
+                    className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4 hover:border-gray-700 transition-colors"
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start gap-3">
-                        <div className="text-2xl">{getCategoryIcon(investment.category)}</div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-medium text-white">{investment.asset_name}</h3>
-                            <span className={`px-2 py-0.5 text-xs rounded-full ${getStatusColor(investment.status)}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
+                        <div className="text-xl sm:text-2xl flex-shrink-0">{getCategoryIcon(investment.category)}</div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                            <h3 className="font-medium text-white text-sm sm:text-base truncate">{investment.asset_name}</h3>
+                            <span className={`px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-full flex-shrink-0 ${getStatusColor(investment.status)}`}>
                               {getStatusLabel(investment.status)}
                             </span>
                           </div>
-                          <p className="text-sm text-gray-500">{investment.isin_ticker}</p>
-                          <p className="text-xs text-gray-600 mt-1">
+                          <p className="text-xs sm:text-sm text-gray-500 truncate">{investment.isin_ticker}</p>
+                          <p className="text-[10px] sm:text-xs text-gray-600 mt-0.5 sm:mt-1 truncate">
                             {getCategoryLabel(investment.category)}
                             {investment.broker && ` | ${investment.broker}`}
                           </p>
                           {isOpen && (
-                            <p className="text-xs text-gray-500 mt-1">
+                            <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5 sm:mt-1">
                               {investment.total_quantity} unita @ {formatCurrency(investment.average_price || 0)}
                             </p>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-start gap-4">
+                      <div className="flex items-start gap-2 sm:gap-4 flex-shrink-0">
                         <div className="text-right">
                           {isOpen ? (
                             <>
-                              <p className="font-semibold text-white">{formatCurrency(investment.current_value || 0)}</p>
-                              <div className={`flex items-center justify-end gap-1 mt-1 ${isGain ? 'text-emerald-400' : 'text-red-400'}`}>
+                              <p className="font-semibold text-white text-sm sm:text-base">{formatCurrency(investment.current_value || 0)}</p>
+                              <div className={`flex items-center justify-end gap-1 mt-0.5 sm:mt-1 ${isGain ? 'text-emerald-400' : 'text-red-400'}`}>
                                 {isGain ? (
                                   <TrendingUp className="w-3 h-3" />
                                 ) : (
                                   <TrendingDown className="w-3 h-3" />
                                 )}
-                                <span className="text-xs font-medium">
+                                <span className="text-[10px] sm:text-xs font-medium">
                                   {isGain ? '+' : ''}{formatCurrency(investment.unrealized_pnl || 0)}
-                                  {!hideAmounts && ` (${isGain ? '+' : ''}${(investment.unrealized_pnl_percent || 0).toFixed(1)}%)`}
+                                  <span className="hidden sm:inline">
+                                    {!hideAmounts && ` (${isGain ? '+' : ''}${(investment.unrealized_pnl_percent || 0).toFixed(1)}%)`}
+                                  </span>
                                 </span>
                               </div>
                             </>
                           ) : (
                             <>
-                              <p className="text-sm text-gray-400">P&L Realizzato</p>
-                              <p className={`font-semibold ${(investment.realized_pnl || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                              <p className="text-[10px] sm:text-sm text-gray-400">P&L Realizzato</p>
+                              <p className={`text-sm sm:text-base font-semibold ${(investment.realized_pnl || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                                 {(investment.realized_pnl || 0) >= 0 ? '+' : ''}{formatCurrency(investment.realized_pnl || 0)}
                               </p>
                             </>
@@ -640,10 +645,10 @@ export const Investments: React.FC = () => {
         </div>
 
         {/* Sidebar */}
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {/* Asset Allocation Chart */}
-          <div className="bg-[#111] border border-gray-800 rounded-xl p-4">
-            <h3 className="font-medium text-white mb-4">Asset Allocation</h3>
+          <div className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4">
+            <h3 className="font-medium text-white text-sm sm:text-base mb-3 sm:mb-4">Asset Allocation</h3>
             {chartData.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-8">
                 Nessun dato disponibile
