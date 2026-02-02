@@ -194,7 +194,7 @@ export const NetWorthHistoryModal: React.FC<NetWorthHistoryModalProps> = ({
   const monthsWithData = useMemo(() => {
     const result: { year: number; month: number; value: number }[] = [];
 
-    Object.entries(existingMonthlyData).forEach(([key, val]) => {
+    (Object.entries(existingMonthlyData) as [string, number][]).forEach(([key, val]) => {
       const [year, month] = key.split('-').map(Number);
       // Only show historical data (not current month)
       const now = new Date();

@@ -112,7 +112,7 @@ export const RebalancingSection: React.FC<RebalancingSectionProps> = ({
 
   // Check if allocations sum to 100%
   const totalTargetPercent = useMemo(() => {
-    return Object.values(editMode ? tempAllocations : targetAllocations).reduce((sum, p) => sum + (p || 0), 0);
+    return Object.values(editMode ? tempAllocations : targetAllocations).reduce<number>((sum, p) => sum + ((p as number) || 0), 0);
   }, [targetAllocations, tempAllocations, editMode]);
 
   const hasTargetAllocations = Object.keys(targetAllocations).length > 0 && totalTargetPercent > 0;
