@@ -71,8 +71,9 @@ export const useOtherAssets = () => {
         if (isMounted) {
           console.warn('Assets loading timeout - stopping loader');
           setLoading(false);
+          setError('Timeout nel caricamento. Verifica la connessione.');
         }
-      }, 30000);
+      }, 15000);
 
       try {
         setLoading(true);
@@ -131,7 +132,8 @@ export const useOtherAssets = () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Create a new asset
   const createAsset = async (data: CreateOtherAssetData): Promise<{ success: boolean; error?: string }> => {
@@ -382,6 +384,21 @@ export const useOtherAssets = () => {
     return [...new Set(assets.map(a => a.category))].sort();
   }, [assets]);
 
+  // Reload function for retry after error
+  const reload = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+
+    try {
+      await Promise.all([refreshAssets(), refreshCategories()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [user, refreshAssets, refreshCategories]);
+
   return {
     assets,
     categories,
@@ -402,5 +419,6 @@ export const useOtherAssets = () => {
     checkCategoryExists,
     refreshAssets,
     refreshCategories,
+    reload,
   };
 };

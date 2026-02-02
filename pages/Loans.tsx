@@ -20,6 +20,7 @@ import { useLoans } from '../hooks/useLoans';
 import { useBanks } from '../hooks/useBanks';
 import { LoanModal } from '../components/loans/LoanModal';
 import { PaymentScheduleModal } from '../components/loans/PaymentScheduleModal';
+import { ErrorRetry } from '../components/ErrorRetry';
 import { getLoanPurposeIcon } from '../types/loan';
 import type { Loan, CreateLoanData, UpdateLoanData } from '../types/loan';
 
@@ -42,6 +43,7 @@ export const Loans: React.FC = () => {
     unmarkPaymentAsPaid,
     getLoanProgress,
     getLoanRemainingAmount,
+    reload,
   } = useLoans();
 
   const { banks } = useBanks();
@@ -175,13 +177,7 @@ export const Loans: React.FC = () => {
   }
 
   if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-gray-400">
-        <AlertTriangle className="w-12 h-12 text-red-400 mb-4" />
-        <h2 className="text-xl font-bold text-white mb-2">Errore nel caricamento</h2>
-        <p>{error}</p>
-      </div>
-    );
+    return <ErrorRetry error={error} onRetry={reload} isLoading={loading} />;
   }
 
   return (

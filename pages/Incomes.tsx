@@ -24,6 +24,7 @@ import { useIncomes } from '../hooks/useIncomes';
 import { useBanks } from '../hooks/useBanks';
 import { IncomeModal } from '../components/incomes/IncomeModal';
 import { ImportCsvModal } from '../components/incomes/ImportCsvModal';
+import { ErrorRetry } from '../components/ErrorRetry';
 import type { Income, CreateIncomeData, UpdateIncomeData, IncomeCategory } from '../types/income';
 
 // Available icons for categories
@@ -53,6 +54,7 @@ export const Incomes: React.FC = () => {
     incomes,
     categories,
     loading,
+    error,
     currentMonthTotal,
     previousMonthTotal,
     monthlyChange,
@@ -65,6 +67,7 @@ export const Incomes: React.FC = () => {
     mergeCategories,
     importFromCsv,
     parseCsv,
+    reload,
   } = useIncomes();
 
   const { activeBanks } = useBanks();
@@ -372,6 +375,10 @@ export const Incomes: React.FC = () => {
         </div>
       </div>
     );
+  }
+
+  if (error) {
+    return <ErrorRetry error={error} onRetry={reload} isLoading={loading} />;
   }
 
   return (

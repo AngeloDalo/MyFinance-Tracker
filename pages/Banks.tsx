@@ -23,6 +23,7 @@ import {
 import { useBanks } from '../hooks/useBanks';
 import { BankModal } from '../components/banks/BankModal';
 import { TransferModal } from '../components/banks/TransferModal';
+import { ErrorRetry } from '../components/ErrorRetry';
 import type { Bank, CreateBankData } from '../types/bank';
 
 export const Banks: React.FC = () => {
@@ -31,12 +32,14 @@ export const Banks: React.FC = () => {
     archivedBanks,
     transfers,
     loading,
+    error,
     totalBalance,
     lowBalanceAlerts,
     createBank,
     updateBank,
     toggleArchiveBank,
     createTransfer,
+    reload,
   } = useBanks();
 
   const [showBankModal, setShowBankModal] = useState(false);
@@ -60,6 +63,15 @@ export const Banks: React.FC = () => {
     const startIndex = (currentPage - 1) * transfersPerPage;
     return transfers.slice(startIndex, startIndex + transfersPerPage);
   }, [transfers, currentPage, transfersPerPage]);
+
+  // Sort banks by balance (descending)
+  const sortedActiveBanks = useMemo(() => {
+    return [...activeBanks].sort((a, b) => b.balance - a.balance);
+  }, [activeBanks]);
+
+  const sortedArchivedBanks = useMemo(() => {
+    return [...archivedBanks].sort((a, b) => b.balance - a.balance);
+  }, [archivedBanks]);
 
   // Reset to page 1 when changing view mode
   const handleToggleViewMode = () => {
@@ -98,6 +110,10 @@ export const Banks: React.FC = () => {
         </div>
       </div>
     );
+  }
+
+  if (error) {
+    return <ErrorRetry error={error} onRetry={reload} isLoading={loading} />;
   }
 
   return (
@@ -161,12 +177,12 @@ export const Banks: React.FC = () => {
         </div>
         <p className="text-3xl font-bold text-white">{formatCurrency(totalBalance)}</p>
         <p className="text-sm text-gray-400 mt-1">
-          {activeBanks.length} {activeBanks.length === 1 ? 'conto attivo' : 'conti attivi'}
+          {sortedActiveBanks.length} {sortedActiveBanks.length === 1 ? 'conto attivo' : 'conti attivi'}
         </p>
       </div>
 
       {/* Banks Grid */}
-      {activeBanks.length === 0 ? (
+      {sortedActiveBanks.length === 0 ? (
         <div className="bg-[#111] border border-gray-800 rounded-xl p-8 text-center">
           <div className="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
             <Wallet className="w-8 h-8 text-gray-600" />
@@ -188,7 +204,7 @@ export const Banks: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {activeBanks.map((bank) => (
+          {sortedActiveBanks.map((bank) => (
             <BankCard
               key={bank.id}
               bank={bank}
@@ -212,19 +228,19 @@ export const Banks: React.FC = () => {
       )}
 
       {/* Archived Banks */}
-      {archivedBanks.length > 0 && (
+      {sortedArchivedBanks.length > 0 && (
         <div className="mt-8">
           <button
             onClick={() => setShowArchived(!showArchived)}
             className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors mb-4"
           >
             {showArchived ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            <span>Banche Archiviate ({archivedBanks.length})</span>
+            <span>Banche Archiviate ({sortedArchivedBanks.length})</span>
           </button>
 
           {showArchived && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {archivedBanks.map((bank) => (
+              {sortedArchivedBanks.map((bank) => (
                 <div
                   key={bank.id}
                   className="bg-[#111] border border-gray-800 rounded-xl p-4 opacity-60"

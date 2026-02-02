@@ -81,8 +81,9 @@ export const useBanks = () => {
         if (isMounted) {
           console.warn('Banks loading timeout - stopping loader');
           setLoading(false);
+          setError('Timeout nel caricamento. Verifica la connessione.');
         }
-      }, 60000);
+      }, 15000);
 
       try {
         setLoading(true);
@@ -292,6 +293,23 @@ export const useBanks = () => {
     b => !b.is_archived && b.min_balance_alert !== null && b.balance < b.min_balance_alert
   );
 
+  // Reload function for retry after error
+  const reload = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+    loadedUserRef.current = null;
+
+    try {
+      await Promise.all([refreshBanks(), refreshTransfers()]);
+      loadedUserRef.current = user.id;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [user, refreshBanks, refreshTransfers]);
+
   return {
     banks,
     activeBanks,
@@ -308,5 +326,6 @@ export const useBanks = () => {
     createTransfer,
     refreshBanks,
     refreshTransfers,
+    reload,
   };
 };

@@ -60,8 +60,9 @@ export const useLoans = () => {
         if (isMounted) {
           console.warn('Loans loading timeout - stopping loader');
           setLoading(false);
+          setError('Timeout nel caricamento. Verifica la connessione.');
         }
-      }, 30000);
+      }, 15000);
 
       try {
         setLoading(true);
@@ -115,7 +116,8 @@ export const useLoans = () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Generate payment schedule for a loan
   const generatePaymentSchedule = (loanData: CreateLoanData, loanId: string): Omit<LoanPayment, 'id' | 'created_at' | 'updated_at'>[] => {
@@ -572,6 +574,21 @@ export const useLoans = () => {
     return payments.filter(p => !p.is_paid).reduce((sum, p) => sum + p.amount, 0);
   };
 
+  // Reload function for retry after error
+  const reload = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+
+    try {
+      await refreshLoans();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [user, refreshLoans]);
+
   return {
     loans,
     loading,
@@ -591,5 +608,6 @@ export const useLoans = () => {
     getLoanProgress,
     getLoanRemainingAmount,
     refreshLoans,
+    reload,
   };
 };

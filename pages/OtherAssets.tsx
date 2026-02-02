@@ -17,6 +17,7 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useOtherAssets } from '../hooks/useOtherAssets';
 import { OtherAssetModal } from '../components/otherAssets/OtherAssetModal';
+import { ErrorRetry } from '../components/ErrorRetry';
 import type { OtherAsset, OtherAssetCategory, CreateOtherAssetData, UpdateOtherAssetData } from '../types/otherAsset';
 import { getCategoryIcon } from '../types/otherAsset';
 
@@ -52,6 +53,7 @@ export const OtherAssets: React.FC = () => {
     createCategory,
     updateCategory,
     deleteCategory,
+    reload,
   } = useOtherAssets();
 
   const [showModal, setShowModal] = useState(false);
@@ -253,19 +255,7 @@ export const OtherAssets: React.FC = () => {
   }
 
   if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <p className="text-red-400 mb-4">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-emerald-500 text-black font-semibold rounded-md hover:bg-emerald-400 transition-colors"
-          >
-            Riprova
-          </button>
-        </div>
-      </div>
-    );
+    return <ErrorRetry error={error} onRetry={reload} isLoading={loading} />;
   }
 
   return (

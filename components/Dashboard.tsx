@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { NetWorthChart } from './Charts/NetWorthChart';
 import { AssetTable } from './AssetTable';
@@ -120,12 +120,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
 
   const netWorth = totalAssetsValue - totalDebts;
 
+  // Ref to avoid saveNetWorth in useEffect dependencies (prevents re-renders)
+  const saveNetWorthRef = useRef(saveNetWorth);
+  saveNetWorthRef.current = saveNetWorth;
+
   // Save total assets value to history when it changes
   useEffect(() => {
     if (!banksLoading && !otherAssetsLoading && !loansLoading && !investmentsLoading && totalAssetsValue !== 0) {
-      saveNetWorth(totalAssetsValue);
+      saveNetWorthRef.current(totalAssetsValue);
     }
-  }, [totalAssetsValue, banksLoading, otherAssetsLoading, loansLoading, investmentsLoading, saveNetWorth]);
+  }, [totalAssetsValue, banksLoading, otherAssetsLoading, loansLoading, investmentsLoading]);
 
   // Calculate monthly savings (entrate - uscite)
   const monthlySavings = monthlyEarnings - monthlySpending;

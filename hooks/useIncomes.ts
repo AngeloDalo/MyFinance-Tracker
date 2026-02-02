@@ -71,8 +71,9 @@ export const useIncomes = () => {
         if (isMounted) {
           console.warn('Incomes loading timeout - stopping loader');
           setLoading(false);
+          setError('Timeout nel caricamento. Verifica la connessione.');
         }
-      }, 30000);
+      }, 15000);
 
       try {
         setLoading(true);
@@ -136,7 +137,8 @@ export const useIncomes = () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Create a new income
   const createIncome = async (data: CreateIncomeData): Promise<{ success: boolean; error?: string }> => {
@@ -878,6 +880,21 @@ export const useIncomes = () => {
     return months.map(({ month, total }) => ({ month, total }));
   }, [incomes]);
 
+  // Reload function for retry after error
+  const reload = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+
+    try {
+      await Promise.all([refreshIncomes(), refreshCategories()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [user, refreshIncomes, refreshCategories]);
+
   return {
     incomes,
     categories,
@@ -900,5 +917,6 @@ export const useIncomes = () => {
     incomesByMonth,
     refreshIncomes,
     refreshCategories,
+    reload,
   };
 };

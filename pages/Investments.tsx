@@ -35,6 +35,7 @@ import { DividendsListModal } from '../components/investments/DividendsListModal
 import { DividendsSection } from '../components/investments/DividendsSection';
 import { ImportDividendsCsvModal } from '../components/investments/ImportDividendsCsvModal';
 import { RebalancingSection } from '../components/investments/RebalancingSection';
+import { ErrorRetry } from '../components/ErrorRetry';
 import type { Investment, InvestmentCategory, InvestmentDividend } from '../types/investment';
 import { getCategoryLabel, getCategoryIcon, getStatusLabel, getStatusColor, INVESTMENT_CATEGORIES } from '../types/investment';
 
@@ -85,6 +86,7 @@ export const Investments: React.FC = () => {
     importFromCsv,
     importDividendsFromCsv,
     refreshInvestments,
+    reload,
   } = useInvestments();
 
   const { banks } = useBanks();
@@ -261,19 +263,7 @@ export const Investments: React.FC = () => {
   }
 
   if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <p className="text-red-400 mb-4">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-emerald-500 text-black font-semibold rounded-md hover:bg-emerald-400 transition-colors"
-          >
-            Riprova
-          </button>
-        </div>
-      </div>
-    );
+    return <ErrorRetry error={error} onRetry={reload} isLoading={loading} />;
   }
 
   return (

@@ -32,6 +32,10 @@ export const useInvestments = () => {
   const [error, setError] = useState<string | null>(null);
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(getLastSyncTime());
 
+  // Stable reference for user.id to use in callbacks (avoids dependency loops)
+  const userIdRef = useRef<string | null>(null);
+  userIdRef.current = user?.id ?? null;
+
   // Helper to normalize floating point values (fixes precision errors like -8e-16)
   const normalizeNumber = (value: number, decimals: number = 8): number => {
     // If value is effectively zero, return 0
@@ -133,14 +137,14 @@ export const useInvestments = () => {
   };
 
   // Fetch all investments with related data using a single query with joins
-  const fetchInvestments = useCallback(async () => {
-    if (!user) {
-      console.log('[Investments] fetchInvestments called but no user');
+  const fetchInvestments = useCallback(async (userId: string) => {
+    if (!userId) {
+      console.log('[Investments] fetchInvestments called but no userId');
       return;
     }
 
     const fetchStart = Date.now();
-    console.log('[Investments] fetchInvestments starting for user:', user.email);
+    console.log('[Investments] fetchInvestments starting for userId:', userId);
 
     try {
       // Single query with nested selects (Supabase handles the joins)
@@ -153,7 +157,7 @@ export const useInvestments = () => {
           price_updates:investment_price_updates(*),
           dividends:investment_dividends(*)
         `)
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
       const queryTime = Date.now() - fetchStart;
@@ -196,7 +200,7 @@ export const useInvestments = () => {
       console.error('[Investments] Error in fetchInvestments:', err);
       setError(err instanceof Error ? err.message : 'Errore nel caricamento');
     }
-  }, [user]);
+  }, []);
 
   // Track if we've already loaded for this user
   const loadedUserRef = useRef<string | null>(null);
@@ -233,14 +237,15 @@ export const useInvestments = () => {
           const elapsed = Date.now() - startTime;
           console.warn(`[Investments] TIMEOUT after ${elapsed}ms`);
           setLoading(false);
+          setError('Timeout nel caricamento. Verifica la connessione.');
         }
-      }, 60000); // Increased to 60 seconds for large datasets
+      }, 15000); // 15 seconds timeout for better mobile UX
 
       try {
         console.log('[Investments] Starting data fetch...');
         setLoading(true);
         setError(null);
-        await fetchInvestments();
+        await fetchInvestments(user.id);
         const elapsed = Date.now() - startTime;
         console.log(`[Investments] Fetch completed in ${elapsed}ms`);
         loadedUserRef.current = user.id;
@@ -265,11 +270,14 @@ export const useInvestments = () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [user?.id, fetchInvestments]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Refresh without loading spinner
   const refreshInvestments = useCallback(async () => {
-    await fetchInvestments();
+    if (userIdRef.current) {
+      await fetchInvestments(userIdRef.current);
+    }
   }, [fetchInvestments]);
 
   // Create a new investment with initial transaction
@@ -1185,6 +1193,23 @@ export const useInvestments = () => {
     return { success: errors.length === 0, imported, errors };
   }, [user, refreshInvestments]);
 
+  // Reload function for retry after error
+  const reload = useCallback(async () => {
+    if (!userIdRef.current) return;
+    setLoading(true);
+    setError(null);
+    loadedUserRef.current = null;
+
+    try {
+      await fetchInvestments(userIdRef.current);
+      loadedUserRef.current = userIdRef.current;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchInvestments]);
+
   return {
     investments,
     openInvestments,
@@ -1220,5 +1245,6 @@ export const useInvestments = () => {
     importFromCsv,
     importDividendsFromCsv,
     refreshInvestments,
+    reload,
   };
 };

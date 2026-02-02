@@ -24,6 +24,7 @@ import { useExpenses, PROTECTED_CATEGORY_NAME } from '../hooks/useExpenses';
 import { useBanks } from '../hooks/useBanks';
 import { ExpenseModal } from '../components/expenses/ExpenseModal';
 import { ImportCsvModal } from '../components/expenses/ImportCsvModal';
+import { ErrorRetry } from '../components/ErrorRetry';
 import type { Expense, CreateExpenseData, UpdateExpenseData, ExpenseCategory } from '../types/expense';
 
 // Available icons for categories
@@ -53,6 +54,7 @@ export const Expenses: React.FC = () => {
     expenses,
     categories,
     loading,
+    error,
     currentMonthTotal,
     previousMonthTotal,
     monthlyChange,
@@ -65,6 +67,7 @@ export const Expenses: React.FC = () => {
     mergeCategories,
     importFromCsv,
     parseCsv,
+    reload,
   } = useExpenses();
 
   const { activeBanks } = useBanks();
@@ -374,6 +377,9 @@ export const Expenses: React.FC = () => {
     );
   }
 
+  if (error) {
+    return <ErrorRetry error={error} onRetry={reload} isLoading={loading} />;
+  }
 
   return (
     <div className="space-y-6">

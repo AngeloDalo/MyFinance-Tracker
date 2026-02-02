@@ -21,7 +21,7 @@ export function useNetWorthHistory() {
 
   // Fetch history
   const fetchHistory = useCallback(async () => {
-    if (!user) {
+    if (!user?.id) {
       setHistory([]);
       setLoading(false);
       return;
@@ -49,11 +49,13 @@ export function useNetWorthHistory() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   useEffect(() => {
     fetchHistory();
-  }, [fetchHistory]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Helper function to format date as YYYY-MM-DD without timezone issues
   const formatDate = (date: Date): string => {
@@ -65,19 +67,20 @@ export function useNetWorthHistory() {
 
   // Save or update today's net worth
   const saveNetWorth = useCallback(async (value: number) => {
-    if (!user) return;
+    if (!user?.id) return;
 
     // Don't save if value hasn't changed
     if (lastSavedValue.current === value) return;
 
     const today = formatDate(new Date());
+    const userId = user.id;
 
     try {
       // Check if entry exists for today
       const { data: existing } = await supabase
         .from('net_worth_history')
         .select('id')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .eq('date', today)
         .single();
 
@@ -91,7 +94,7 @@ export function useNetWorthHistory() {
           .update({
             total_value: value,
           })
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .eq('date', today)
           .select()
           .single();
@@ -102,7 +105,7 @@ export function useNetWorthHistory() {
         const result = await supabase
           .from('net_worth_history')
           .insert({
-            user_id: user.id,
+            user_id: userId,
             date: today,
             total_value: value,
           })
@@ -130,7 +133,8 @@ export function useNetWorthHistory() {
     } catch (error) {
       console.error('Error saving net worth:', error);
     }
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   return {
     history,
