@@ -110,7 +110,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToLogin, onGoToReg
                 onClick={onGoToRegister}
                 className="px-4 py-2 text-sm font-medium bg-emerald-500 hover:bg-emerald-400 text-black rounded-lg transition-colors"
               >
-                Registrati Gratis
+                Registrati
               </button>
             </div>
           </div>
@@ -123,7 +123,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToLogin, onGoToReg
           <div className="text-center max-w-4xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400 text-sm mb-6">
               <Shield className="w-4 h-4" />
-              <span>Sicuro, privato e completamente gratuito</span>
+              <span>Sicuro e privato</span>
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
               Tutte le tue finanze in{' '}
@@ -138,7 +138,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToLogin, onGoToReg
                 onClick={onGoToRegister}
                 className="px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
               >
-                Inizia Gratis
+                Inizia Ora
                 <ArrowRight className="w-5 h-5" />
               </button>
               <button
@@ -359,13 +359,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToLogin, onGoToReg
               Pronto a prendere il controllo delle tue finanze?
             </h2>
             <p className="text-gray-400 mb-8 max-w-xl mx-auto">
-              Inizia oggi stesso a tracciare le tue entrate, uscite e investimenti. È completamente gratuito.
+              Inizia oggi stesso a tracciare le tue entrate, uscite e investimenti.
             </p>
             <button
               onClick={onGoToRegister}
               className="px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl transition-colors inline-flex items-center gap-2"
             >
-              Crea il tuo account gratuito
+              Crea il tuo account
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>
