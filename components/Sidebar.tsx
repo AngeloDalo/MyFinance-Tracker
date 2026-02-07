@@ -102,7 +102,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onPageChange }) =>
       </nav>
 
       {/* Mobile Header Bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-[#0a0a0a] border-b border-zinc-800">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-[#0a0a0a] border-b border-zinc-800" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center space-x-2 text-white font-bold text-base uppercase tracking-widest italic">
             <div className="w-6 h-6 bg-emerald-500 rounded flex items-center justify-center">
@@ -167,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onPageChange }) =>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0a0a0a] border-t border-zinc-800 safe-area-bottom">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0a0a0a] border-t border-zinc-800" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="grid grid-cols-5 gap-1 px-2 py-2">
           {menuItems.slice(0, 4).map((item) => {
             const Icon = item.icon;
@@ -203,8 +203,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onPageChange }) =>
         />
       )}
 
-      {/* Spacer for fixed mobile header */}
-      <div className="lg:hidden h-14" />
+      {/* Spacer for fixed mobile header - accounts for safe area */}
+      <div className="lg:hidden" style={{ height: 'calc(3.5rem + env(safe-area-inset-top))' }} />
     </>
   );
 };
