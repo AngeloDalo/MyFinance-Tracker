@@ -34,9 +34,10 @@ import { AddDividendModal } from '../components/investments/AddDividendModal';
 import { DividendsListModal } from '../components/investments/DividendsListModal';
 import { DividendsSection } from '../components/investments/DividendsSection';
 import { ImportDividendsCsvModal } from '../components/investments/ImportDividendsCsvModal';
+import { TransactionsListModal } from '../components/investments/TransactionsListModal';
 import { RebalancingSection } from '../components/investments/RebalancingSection';
 import { ErrorRetry } from '../components/ErrorRetry';
-import type { Investment, InvestmentCategory, InvestmentDividend } from '../types/investment';
+import type { Investment, InvestmentCategory, InvestmentDividend, InvestmentTransaction } from '../types/investment';
 import { getCategoryLabel, getCategoryIcon, getStatusLabel, getStatusColor, INVESTMENT_CATEGORIES } from '../types/investment';
 
 const ITEMS_PER_PAGE = 10;
@@ -83,6 +84,8 @@ export const Investments: React.FC = () => {
     updatePrice,
     addDividend,
     deleteDividend,
+    updateTransaction,
+    deleteTransaction,
     importFromCsv,
     importDividendsFromCsv,
     refreshInvestments,
@@ -102,6 +105,7 @@ export const Investments: React.FC = () => {
   const [showAddDividendModal, setShowAddDividendModal] = useState(false);
   const [showDividendsListModal, setShowDividendsListModal] = useState(false);
   const [showImportDividendsModal, setShowImportDividendsModal] = useState(false);
+  const [showTransactionsModal, setShowTransactionsModal] = useState(false);
   const [selectedInvestment, setSelectedInvestment] = useState<(Investment & { dividends?: InvestmentDividend[] }) | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -215,6 +219,12 @@ export const Investments: React.FC = () => {
   const openDividendsModal = (investment: Investment & { dividends?: InvestmentDividend[] }) => {
     setSelectedInvestment(investment);
     setShowDividendsListModal(true);
+    setOpenMenuId(null);
+  };
+
+  const openTransactionsModal = (investment: Investment & { transactions?: InvestmentTransaction[] }) => {
+    setSelectedInvestment(investment as Investment & { dividends?: InvestmentDividend[] });
+    setShowTransactionsModal(true);
     setOpenMenuId(null);
   };
 
@@ -456,7 +466,8 @@ export const Investments: React.FC = () => {
                 return (
                   <div
                     key={investment.id}
-                    className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4 hover:border-gray-700 transition-colors"
+                    className="bg-[#111] border border-gray-800 rounded-xl p-3 sm:p-4 hover:border-gray-700 transition-colors cursor-pointer"
+                    onClick={() => openTransactionsModal(investment as Investment & { transactions?: InvestmentTransaction[] })}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
@@ -494,9 +505,7 @@ export const Investments: React.FC = () => {
                                 )}
                                 <span className="text-[10px] sm:text-xs font-medium">
                                   {isGain ? '+' : ''}{formatCurrency(investment.unrealized_pnl || 0)}
-                                  <span className="hidden sm:inline">
-                                    {!hideAmounts && ` (${isGain ? '+' : ''}${(investment.unrealized_pnl_percent || 0).toFixed(1)}%)`}
-                                  </span>
+                                  {!hideAmounts && ` (${isGain ? '+' : ''}${(investment.unrealized_pnl_percent || 0).toFixed(1)}%)`}
                                 </span>
                               </div>
                             </>
@@ -511,7 +520,7 @@ export const Investments: React.FC = () => {
                         </div>
 
                         {/* Actions Menu */}
-                        <div className="relative">
+                        <div className="relative" onClick={(e) => e.stopPropagation()}>
                           <button
                             onClick={() => setOpenMenuId(openMenuId === investment.id ? null : investment.id)}
                             className="p-1 text-gray-400 hover:text-white transition-colors"
@@ -837,7 +846,10 @@ export const Investments: React.FC = () => {
         isOpen={showAddTransactionModal}
         onClose={() => {
           setShowAddTransactionModal(false);
-          setSelectedInvestment(null);
+          // Reopen transactions list if we came from there
+          if (selectedInvestment) {
+            setShowTransactionsModal(true);
+          }
         }}
         onSubmit={addTransaction}
         investment={selectedInvestment}
@@ -885,6 +897,21 @@ export const Investments: React.FC = () => {
         isOpen={showImportDividendsModal}
         onClose={() => setShowImportDividendsModal(false)}
         onImport={importDividendsFromCsv}
+      />
+
+      <TransactionsListModal
+        isOpen={showTransactionsModal}
+        onClose={() => {
+          setShowTransactionsModal(false);
+          setSelectedInvestment(null);
+        }}
+        onAddTransaction={() => {
+          setShowTransactionsModal(false);
+          setShowAddTransactionModal(true);
+        }}
+        onUpdateTransaction={updateTransaction}
+        onDeleteTransaction={deleteTransaction}
+        investment={selectedInvestment as (Investment & { transactions?: InvestmentTransaction[] }) | null}
       />
 
       {/* Click outside to close menu */}

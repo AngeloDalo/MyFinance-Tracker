@@ -205,7 +205,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initFromGetSession();
 
     // Fallback timeout - only fires if both methods haven't resolved
-    // Use 10 seconds for faster feedback on mobile
+    // Use 5 seconds for faster feedback on mobile
     const timeoutId = setTimeout(() => {
       if (isMounted && !hasResolved) {
         const elapsed = Date.now() - startTime;
@@ -213,7 +213,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         console.log('[Auth] Setting loading=false (from timeout)');
         setLoading(false);
       }
-    }, 10000);
+    }, 5000);
 
     return () => {
       isMounted = false;

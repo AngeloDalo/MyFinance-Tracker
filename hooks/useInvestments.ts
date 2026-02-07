@@ -622,6 +622,93 @@ export const useInvestments = () => {
     }
   };
 
+  // Update a transaction
+  const updateTransaction = async (
+    transactionId: string,
+    data: {
+      transaction_date?: string;
+      quantity?: number;
+      price_per_unit?: number;
+      fees?: number;
+      notes?: string;
+    }
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (!user) return { success: false, error: 'Utente non autenticato' };
+
+    try {
+      // Get the existing transaction to find investment_id
+      const { data: existingTx, error: fetchError } = await supabase
+        .from('investment_transactions')
+        .select('investment_id, quantity, price_per_unit')
+        .eq('id', transactionId)
+        .single();
+
+      if (fetchError || !existingTx) {
+        return { success: false, error: 'Transazione non trovata' };
+      }
+
+      // Calculate total_value if quantity or price changed
+      const quantity = data.quantity ?? existingTx.quantity;
+      const pricePerUnit = data.price_per_unit ?? existingTx.price_per_unit;
+      const totalValue = quantity * pricePerUnit;
+
+      const updateData: Record<string, unknown> = { total_value: totalValue };
+      if (data.transaction_date !== undefined) updateData.transaction_date = data.transaction_date;
+      if (data.quantity !== undefined) updateData.quantity = data.quantity;
+      if (data.price_per_unit !== undefined) updateData.price_per_unit = data.price_per_unit;
+      if (data.fees !== undefined) updateData.fees = data.fees;
+      if (data.notes !== undefined) updateData.notes = data.notes || null;
+
+      const { error: updateError } = await supabase
+        .from('investment_transactions')
+        .update(updateData)
+        .eq('id', transactionId);
+
+      if (updateError) throw updateError;
+
+      // Update investment status
+      await updateInvestmentStatusFromDb(existingTx.investment_id);
+
+      await refreshInvestments();
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : 'Errore nell\'aggiornamento' };
+    }
+  };
+
+  // Delete a transaction
+  const deleteTransaction = async (transactionId: string): Promise<{ success: boolean; error?: string }> => {
+    if (!user) return { success: false, error: 'Utente non autenticato' };
+
+    try {
+      // Get the transaction to find investment_id
+      const { data: existingTx, error: fetchError } = await supabase
+        .from('investment_transactions')
+        .select('investment_id')
+        .eq('id', transactionId)
+        .single();
+
+      if (fetchError || !existingTx) {
+        return { success: false, error: 'Transazione non trovata' };
+      }
+
+      const { error: deleteError } = await supabase
+        .from('investment_transactions')
+        .delete()
+        .eq('id', transactionId);
+
+      if (deleteError) throw deleteError;
+
+      // Update investment status
+      await updateInvestmentStatusFromDb(existingTx.investment_id);
+
+      await refreshInvestments();
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : 'Errore nell\'eliminazione' };
+    }
+  };
+
   // Delete dividend (also deletes associated income and reverts bank balance)
   const deleteDividend = async (dividendId: string): Promise<{ success: boolean; error?: string }> => {
     if (!user) return { success: false, error: 'Utente non autenticato' };
@@ -1242,6 +1329,8 @@ export const useInvestments = () => {
     updatePrice,
     addDividend,
     deleteDividend,
+    updateTransaction,
+    deleteTransaction,
     importFromCsv,
     importDividendsFromCsv,
     refreshInvestments,

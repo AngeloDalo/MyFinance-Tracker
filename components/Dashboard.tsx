@@ -35,7 +35,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
   const [showNetWorthHistoryModal, setShowNetWorthHistoryModal] = useState(false);
 
   // Timeframe state for charts
-  const [incomeExpenseTimeframe, setIncomeExpenseTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
+  const [incomeExpenseTimeframe, setIncomeExpenseTimeframe] = useState<'3' | '6' | '12'>('6');
   const [savingsTimeframe, setSavingsTimeframe] = useState<'3' | '6' | '12' | 'all'>('6');
 
   // Convert banks, other assets, and loans to FinancialAsset format
@@ -140,23 +140,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
     const now = new Date();
 
     // Determine start date based on timeframe
-    let startDate: Date;
-    if (incomeExpenseTimeframe === 'all') {
-      // Find earliest date from incomes and expenses
-      let earliest = now;
-      incomes.forEach((income) => {
-        const d = new Date(income.date);
-        if (d < earliest) earliest = d;
-      });
-      expenses.forEach((expense) => {
-        const d = new Date(expense.date);
-        if (d < earliest) earliest = d;
-      });
-      startDate = new Date(earliest.getFullYear(), earliest.getMonth(), 1);
-    } else {
-      const monthsCount = parseInt(incomeExpenseTimeframe);
-      startDate = new Date(now.getFullYear(), now.getMonth() - monthsCount + 1, 1);
-    }
+    const monthsCount = parseInt(incomeExpenseTimeframe);
+    const startDate = new Date(now.getFullYear(), now.getMonth() - monthsCount + 1, 1);
 
     // Create array of months from startDate to now
     const months: { label: string; entrate: number; uscite: number; year: number; monthIndex: number }[] = [];
@@ -450,7 +435,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
               <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-widest">Entrate vs Uscite</h4>
             </div>
             <div className="flex rounded-lg overflow-hidden border border-gray-700">
-              {(['3', '6', '12', 'all'] as const).map((tf) => (
+              {(['3', '6', '12'] as const).map((tf) => (
                 <button
                   key={tf}
                   onClick={() => setIncomeExpenseTimeframe(tf)}
@@ -460,7 +445,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setCurrentPage }) => {
                       : 'bg-[#1a1a1a] text-gray-400 hover:text-white'
                   }`}
                 >
-                  {tf === 'all' ? 'Tutto' : `${tf}M`}
+                  {`${tf}M`}
                 </button>
               ))}
             </div>

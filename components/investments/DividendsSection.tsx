@@ -254,12 +254,12 @@ export const DividendsSection: React.FC<DividendsSectionProps> = ({
                           border: '1px solid #333',
                           borderRadius: '8px',
                         }}
-                        formatter={(value: number, name: string) => [
+                        formatter={(value: number) => [
                           hideAmounts ? '***' : formatCurrency(value),
-                          name === 'netto' ? 'Netto' : name === 'lordo' ? 'Lordo' : 'Ritenute'
+                          'Lordo'
                         ]}
                       />
-                      <Bar dataKey="netto" fill="#10B981" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="lordo" fill="#3B82F6" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -289,16 +289,12 @@ export const DividendsSection: React.FC<DividendsSectionProps> = ({
                             border: '1px solid #333',
                             borderRadius: '8px',
                           }}
-                          formatter={(value: number, name: string) => [
+                          formatter={(value: number) => [
                             hideAmounts ? '***' : formatCurrency(value),
-                            name === 'netto' ? 'Netto' : name === 'lordo' ? 'Lordo' : 'Ritenute'
+                            'Lordo'
                           ]}
                         />
-                        <Legend
-                          formatter={(value) => value === 'netto' ? 'Netto' : value === 'lordo' ? 'Lordo' : 'Ritenute'}
-                        />
                         <Bar dataKey="lordo" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="netto" fill="#10B981" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
