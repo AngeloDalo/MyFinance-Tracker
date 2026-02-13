@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Bank, BankTransfer, CreateBankData, UpdateBankData, CreateTransferData } from '../types/bank';
@@ -50,64 +50,28 @@ export const useBanks = () => {
     }
   }, [user]);
 
-  // Track if we've already loaded for this user
-  const loadedUserRef = useRef<string | null>(null);
+  // Load all data (banks + transfers)
+  const loadData = useCallback(async (showLoader = true) => {
+    if (!user) {
+      setLoading(false);
+      setBanks([]);
+      setTransfers([]);
+      return;
+    }
 
-  // Initial fetch
-  useEffect(() => {
-    let isMounted = true;
-    let timeoutId: NodeJS.Timeout;
-
-    const loadData = async () => {
-      // If no user, just stop loading and return
-      if (!user) {
-        if (isMounted) {
-          setLoading(false);
-          setBanks([]);
-          setTransfers([]);
-          loadedUserRef.current = null;
-        }
-        return;
-      }
-
-      // Skip if already loaded for this user
-      if (loadedUserRef.current === user.id) {
-        setLoading(false);
-        return;
-      }
-
-      // Set a timeout to prevent infinite loading
-      timeoutId = setTimeout(() => {
-        if (isMounted) {
-          console.warn('Banks loading timeout - stopping loader');
-          setLoading(false);
-          setError('Timeout nel caricamento. Verifica la connessione.');
-        }
-      }, 15000);
-
-      try {
+    try {
+      if (showLoader) {
         setLoading(true);
         setError(null);
+      }
 
-        // Fetch banks
-        const { data: banksData, error: banksError } = await supabase
+      const [banksResult, transfersResult] = await Promise.all([
+        supabase
           .from('banks')
           .select('*')
           .eq('user_id', user.id)
-          .order('created_at', { ascending: true });
-
-        if (!isMounted) return;
-
-        if (banksError) {
-          console.error('Error fetching banks:', banksError);
-          setError(banksError.message);
-          setBanks([]);
-        } else {
-          setBanks(banksData || []);
-        }
-
-        // Fetch transfers
-        const { data: transfersData, error: transfersError } = await supabase
+          .order('created_at', { ascending: true }),
+        supabase
           .from('bank_transfers')
           .select(`
             *,
@@ -115,40 +79,76 @@ export const useBanks = () => {
             to_bank:banks!bank_transfers_to_bank_id_fkey(*)
           `)
           .eq('user_id', user.id)
-          .order('date', { ascending: false });
+          .order('date', { ascending: false }),
+      ]);
 
-        if (!isMounted) return;
-
-        if (transfersError) {
-          console.error('Error fetching transfers:', transfersError);
-          setTransfers([]);
-        } else {
-          setTransfers(transfersData || []);
-        }
-
-        loadedUserRef.current = user.id;
-      } catch (err) {
-        if (isMounted) {
-          console.error('Error loading data:', err);
-          setError(err instanceof Error ? err.message : 'Errore nel caricamento');
-          setBanks([]);
-          setTransfers([]);
-        }
-      } finally {
-        clearTimeout(timeoutId);
-        if (isMounted) {
-          setLoading(false);
-        }
+      if (banksResult.error) {
+        console.error('Error fetching banks:', banksResult.error);
+        if (showLoader) setError(banksResult.error.message);
+        setBanks([]);
+      } else {
+        setBanks(banksResult.data || []);
       }
-    };
 
-    loadData();
+      if (transfersResult.error) {
+        console.error('Error fetching transfers:', transfersResult.error);
+        setTransfers([]);
+      } else {
+        setTransfers(transfersResult.data || []);
+      }
+    } catch (err) {
+      console.error('Error loading banks data:', err);
+      if (showLoader) setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  // Initial fetch
+  useEffect(() => {
+    let isMounted = true;
+    let timeoutId: NodeJS.Timeout;
+
+    if (!user) {
+      setLoading(false);
+      setBanks([]);
+      setTransfers([]);
+      return;
+    }
+
+    timeoutId = setTimeout(() => {
+      if (isMounted) {
+        console.warn('Banks loading timeout - stopping loader');
+        setLoading(false);
+        setError('Timeout nel caricamento. Verifica la connessione.');
+      }
+    }, 15000);
+
+    loadData(true).finally(() => clearTimeout(timeoutId));
 
     return () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
   }, [user?.id]);
+
+  // Reload data silently when app returns from background
+  useEffect(() => {
+    if (!user) return;
+
+    let hiddenAt = 0;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt > 0 && Date.now() - hiddenAt > 30_000) {
+        loadData(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [user, loadData]);
 
   // Create a new bank
   const createBank = async (data: CreateBankData): Promise<{ success: boolean; error?: string }> => {
@@ -295,20 +295,8 @@ export const useBanks = () => {
 
   // Reload function for retry after error
   const reload = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    setError(null);
-    loadedUserRef.current = null;
-
-    try {
-      await Promise.all([refreshBanks(), refreshTransfers()]);
-      loadedUserRef.current = user.id;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Errore nel caricamento');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, refreshBanks, refreshTransfers]);
+    await loadData(true);
+  }, [loadData]);
 
   return {
     banks,

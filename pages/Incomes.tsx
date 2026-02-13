@@ -144,6 +144,22 @@ export const Incomes: React.FC = () => {
     return filtered;
   }, [incomes, filterMonth, filterCategory, searchQuery]);
 
+  // Calculate yearly summary
+  const yearlySummary = useMemo(() => {
+    const grouped: Record<number, { year: number; total: number; count: number }> = {};
+
+    incomes.forEach((income) => {
+      const year = new Date(income.date).getFullYear();
+      if (!grouped[year]) {
+        grouped[year] = { year, total: 0, count: 0 };
+      }
+      grouped[year].total += income.amount;
+      grouped[year].count += 1;
+    });
+
+    return Object.values(grouped).sort((a, b) => b.year - a.year);
+  }, [incomes]);
+
   // Calculate category breakdown based on selected month
   const incomesByCategory = useMemo(() => {
     const [year, month] = breakdownMonth.split('-').map(Number);
@@ -455,6 +471,25 @@ export const Incomes: React.FC = () => {
           <p className="text-2xl font-bold text-white">{formatCurrency(previousMonthTotal)}</p>
         </div>
       </div>
+
+      {/* Yearly Summary */}
+      {yearlySummary.length > 0 && (
+        <div className="bg-[#111] border border-gray-800 rounded-xl p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Calendar className="w-5 h-5 text-emerald-500" />
+            <h3 className="text-white font-medium">Riepilogo Annuale</h3>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {yearlySummary.map(({ year, total, count }) => (
+              <div key={year} className="bg-[#1a1a1a] border border-gray-800 rounded-lg p-3">
+                <p className="text-gray-400 text-xs mb-1">{year}</p>
+                <p className="text-white font-semibold text-sm">{formatCurrency(total)}</p>
+                <p className="text-gray-500 text-xs mt-1">{count} {count === 1 ? 'entrata' : 'entrate'}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Category Breakdown with Month Filter */}
       <div className="bg-[#111] border border-gray-800 rounded-xl p-5">

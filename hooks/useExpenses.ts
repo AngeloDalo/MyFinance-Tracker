@@ -55,52 +55,29 @@ export const useExpenses = () => {
     }
   }, [user]);
 
-  // Initial fetch
-  useEffect(() => {
-    let isMounted = true;
-    let timeoutId: NodeJS.Timeout;
+  // Load all data (categories + expenses)
+  const loadData = useCallback(async (showLoader = true) => {
+    if (!user) {
+      setLoading(false);
+      setExpenses([]);
+      setCategories([]);
+      return;
+    }
 
-    const loadData = async () => {
-      if (!user) {
-        if (isMounted) {
-          setLoading(false);
-          setExpenses([]);
-          setCategories([]);
-        }
-        return;
-      }
-
-      timeoutId = setTimeout(() => {
-        if (isMounted) {
-          console.warn('Expenses loading timeout - stopping loader');
-          setLoading(false);
-          setError('Timeout nel caricamento. Verifica la connessione.');
-        }
-      }, 15000);
-
-      try {
+    try {
+      if (showLoader) {
         setLoading(true);
         setError(null);
+      }
 
-        // Fetch categories first
-        const { data: categoriesData, error: categoriesError } = await supabase
+      const [categoriesResult, expensesResult] = await Promise.all([
+        supabase
           .from('expense_categories')
           .select('*')
           .or(`user_id.is.null,user_id.eq.${user.id}`)
           .order('is_default', { ascending: false })
-          .order('name', { ascending: true });
-
-        if (!isMounted) return;
-
-        if (categoriesError) {
-          console.error('Error fetching categories:', categoriesError);
-          setCategories([]);
-        } else {
-          setCategories(categoriesData || []);
-        }
-
-        // Fetch expenses
-        const { data: expensesData, error: expensesError } = await supabase
+          .order('name', { ascending: true }),
+        supabase
           .from('expenses')
           .select(`
             *,
@@ -108,33 +85,52 @@ export const useExpenses = () => {
             bank:banks(*)
           `)
           .eq('user_id', user.id)
-          .order('date', { ascending: false });
+          .order('date', { ascending: false }),
+      ]);
 
-        if (!isMounted) return;
-
-        if (expensesError) {
-          console.error('Error fetching expenses:', expensesError);
-          setError(expensesError.message);
-          setExpenses([]);
-        } else {
-          setExpenses(expensesData || []);
-        }
-      } catch (err) {
-        if (isMounted) {
-          console.error('Error loading data:', err);
-          setError(err instanceof Error ? err.message : 'Errore nel caricamento');
-          setExpenses([]);
-          setCategories([]);
-        }
-      } finally {
-        clearTimeout(timeoutId);
-        if (isMounted) {
-          setLoading(false);
-        }
+      if (categoriesResult.error) {
+        console.error('Error fetching categories:', categoriesResult.error);
+        setCategories([]);
+      } else {
+        setCategories(categoriesResult.data || []);
       }
-    };
 
-    loadData();
+      if (expensesResult.error) {
+        console.error('Error fetching expenses:', expensesResult.error);
+        if (showLoader) setError(expensesResult.error.message);
+        setExpenses([]);
+      } else {
+        setExpenses(expensesResult.data || []);
+      }
+    } catch (err) {
+      console.error('Error loading expenses data:', err);
+      if (showLoader) setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  // Initial fetch
+  useEffect(() => {
+    let isMounted = true;
+    let timeoutId: NodeJS.Timeout;
+
+    if (!user) {
+      setLoading(false);
+      setExpenses([]);
+      setCategories([]);
+      return;
+    }
+
+    timeoutId = setTimeout(() => {
+      if (isMounted) {
+        console.warn('Expenses loading timeout - stopping loader');
+        setLoading(false);
+        setError('Timeout nel caricamento. Verifica la connessione.');
+      }
+    }, 15000);
+
+    loadData(true).finally(() => clearTimeout(timeoutId));
 
     return () => {
       isMounted = false;
@@ -142,6 +138,25 @@ export const useExpenses = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+
+  // Reload data silently when app returns from background
+  useEffect(() => {
+    if (!user) return;
+
+    let hiddenAt = 0;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt > 0 && Date.now() - hiddenAt > 30_000) {
+        // Away for more than 30s, silently refresh data
+        loadData(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [user, loadData]);
 
   // Create a new expense
   const createExpense = async (data: CreateExpenseData): Promise<{ success: boolean; error?: string }> => {

@@ -96,130 +96,113 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     let isMounted = true;
     let hasResolved = false;
-    const startTime = Date.now();
 
-    console.log('[Auth] ========== AUTH INITIALIZATION START ==========');
-    console.log('[Auth] Time:', new Date().toISOString());
+    const resolveAuth = async (newSession: Session | null) => {
+      if (!isMounted) return;
 
-    // Check localStorage state at startup
-    try {
-      const authKey = localStorage.getItem('myfinance-auth');
-      const priceUrl = localStorage.getItem('priceSheetUrl');
-      console.log('[Auth] LocalStorage check:');
-      console.log('  - myfinance-auth:', authKey ? 'present (' + authKey.length + ' chars)' : 'NOT FOUND');
-      console.log('  - priceSheetUrl:', priceUrl ? 'present (' + priceUrl.length + ' chars)' : 'not set');
-    } catch (e) {
-      console.error('[Auth] Error reading localStorage:', e);
-    }
+      hasResolved = true;
+      setSession(newSession);
+      setUser(newSession?.user ?? null);
 
-    // Use onAuthStateChange as the primary method - it's more reliable
-    // and fires on initial load as well
+      if (newSession?.user) {
+        try {
+          const userProfile = await fetchProfile(newSession.user.id);
+          if (isMounted) setProfile(userProfile);
+        } catch (profileError) {
+          console.error('[Auth] Profile fetch error:', profileError);
+        }
+      } else {
+        setProfile(null);
+      }
+
+      if (isMounted) setLoading(false);
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
-        if (!isMounted) return;
-
-        const elapsed = Date.now() - startTime;
-        console.log(`[Auth] State change after ${elapsed}ms:`, event, newSession?.user?.email || 'no user');
-
-        // Mark that we've received an auth state
-        hasResolved = true;
-
-        setSession(newSession);
-        setUser(newSession?.user ?? null);
-
-        if (newSession?.user) {
-          try {
-            const userProfile = await fetchProfile(newSession.user.id);
-            if (isMounted) {
-              setProfile(userProfile);
-            }
-          } catch (profileError) {
-            console.error('[Auth] Profile fetch error:', profileError);
-          }
-        } else {
-          setProfile(null);
-        }
-
-        if (isMounted) {
-          console.log('[Auth] Setting loading=false (from onAuthStateChange)');
-          setLoading(false);
-        }
+      async (_event, newSession) => {
+        await resolveAuth(newSession);
       }
     );
 
-    // Also try getSession as a backup, but don't set loading=false
-    // if onAuthStateChange hasn't fired yet - it might still be coming
+    // Backup: use getSession if onAuthStateChange is slow
     const initFromGetSession = async () => {
       try {
-        console.log('[Auth] Calling getSession...');
         const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
-        const elapsed = Date.now() - startTime;
-        console.log(`[Auth] getSession returned after ${elapsed}ms`);
-
-        if (!isMounted) return;
+        if (!isMounted || hasResolved) return;
 
         if (sessionError) {
           console.error('[Auth] Session error:', sessionError);
-          // Only set loading false if onAuthStateChange hasn't resolved yet
-          if (!hasResolved) {
-            console.log('[Auth] Setting loading=false (from session error, no state change yet)');
-            setLoading(false);
-          }
+          setLoading(false);
           return;
         }
 
-        console.log('[Auth] getSession result:', currentSession ? currentSession.user.email : 'no session');
-
-        // If we have a session from getSession but onAuthStateChange hasn't fired,
-        // update the state (this handles cases where onAuthStateChange is delayed)
-        if (currentSession && !hasResolved) {
-          console.log('[Auth] Using session from getSession (onAuthStateChange not fired yet)');
-          setSession(currentSession);
-          setUser(currentSession.user);
-
-          try {
-            const userProfile = await fetchProfile(currentSession.user.id);
-            if (isMounted) {
-              setProfile(userProfile);
-            }
-          } catch (profileError) {
-            console.error('[Auth] Profile fetch error:', profileError);
-          }
-
-          if (isMounted) {
-            console.log('[Auth] Setting loading=false (from getSession)');
-            setLoading(false);
-          }
-        } else if (!currentSession && !hasResolved) {
-          console.log('[Auth] No session from getSession, waiting for onAuthStateChange...');
+        if (currentSession) {
+          await resolveAuth(currentSession);
         }
       } catch (error) {
         console.error('[Auth] Error in getSession:', error);
-        if (!hasResolved && isMounted) {
-          console.log('[Auth] Setting loading=false (from getSession error)');
-          setLoading(false);
-        }
+        if (!hasResolved && isMounted) setLoading(false);
       }
     };
 
     initFromGetSession();
 
-    // Fallback timeout - only fires if both methods haven't resolved
-    // Use 5 seconds for faster feedback on mobile
+    // Fallback timeout - 3 seconds for fast mobile feedback
     const timeoutId = setTimeout(() => {
       if (isMounted && !hasResolved) {
-        const elapsed = Date.now() - startTime;
-        console.warn(`[Auth] TIMEOUT after ${elapsed}ms - no auth state received`);
-        console.log('[Auth] Setting loading=false (from timeout)');
+        console.warn('[Auth] TIMEOUT - no auth state received, forcing load');
         setLoading(false);
       }
-    }, 5000);
+    }, 3000);
 
     return () => {
       isMounted = false;
       clearTimeout(timeoutId);
       subscription.unsubscribe();
     };
+  }, [fetchProfile]);
+
+  // Handle app returning from background: refresh session + reload data
+  useEffect(() => {
+    let hiddenAt = 0;
+
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+
+      // App became visible again
+      const awayMs = Date.now() - hiddenAt;
+
+      // If away for more than 30 seconds, refresh the session
+      if (awayMs > 30_000) {
+        console.log(`[Auth] App resumed after ${Math.round(awayMs / 1000)}s, refreshing session...`);
+        try {
+          const { data: { session: refreshedSession }, error } = await supabase.auth.getSession();
+
+          if (error || !refreshedSession) {
+            console.warn('[Auth] Session expired or error on resume, signing out');
+            setUser(null);
+            setSession(null);
+            setProfile(null);
+            return;
+          }
+
+          setSession(refreshedSession);
+          setUser(refreshedSession.user);
+
+          // Also refresh the profile in case it changed
+          const userProfile = await fetchProfile(refreshedSession.user.id);
+          setProfile(userProfile);
+        } catch (err) {
+          console.error('[Auth] Error refreshing session on resume:', err);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [fetchProfile]);
 
   // Sign up new user

@@ -1,5 +1,5 @@
 // MyFinance Tracker Service Worker
-const CACHE_NAME = 'myfinance-v1';
+const CACHE_NAME = 'myfinance-v2';
 const OFFLINE_URL = '/offline.html';
 
 // Assets to cache immediately on install
@@ -11,6 +11,27 @@ const PRECACHE_ASSETS = [
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png'
 ];
+
+// Fetch with timeout to prevent requests hanging forever
+function fetchWithTimeout(request, timeoutMs = 8000) {
+  return new Promise((resolve, reject) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Fetch timeout'));
+    }, timeoutMs);
+
+    fetch(request, { signal: controller.signal })
+      .then((response) => {
+        clearTimeout(timeoutId);
+        resolve(response);
+      })
+      .catch((err) => {
+        clearTimeout(timeoutId);
+        reject(err);
+      });
+  });
+}
 
 // Install event - cache essential assets
 self.addEventListener('install', (event) => {
@@ -42,7 +63,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch event - network first, fallback to cache
+// Fetch event - network first with timeout, fallback to cache
 self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (event.request.method !== 'GET') return;
@@ -51,7 +72,7 @@ self.addEventListener('fetch', (event) => {
   if (!event.request.url.startsWith(self.location.origin)) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetchWithTimeout(event.request, 8000)
       .then((response) => {
         // Clone the response before caching
         const responseToCache = response.clone();
@@ -66,7 +87,7 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(async () => {
-        // Network failed, try cache
+        // Network failed or timed out, try cache
         const cachedResponse = await caches.match(event.request);
 
         if (cachedResponse) {

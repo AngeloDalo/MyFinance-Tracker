@@ -52,52 +52,29 @@ export const useIncomes = () => {
     }
   }, [user]);
 
-  // Initial fetch
-  useEffect(() => {
-    let isMounted = true;
-    let timeoutId: NodeJS.Timeout;
+  // Load all data (categories + incomes)
+  const loadData = useCallback(async (showLoader = true) => {
+    if (!user) {
+      setLoading(false);
+      setIncomes([]);
+      setCategories([]);
+      return;
+    }
 
-    const loadData = async () => {
-      if (!user) {
-        if (isMounted) {
-          setLoading(false);
-          setIncomes([]);
-          setCategories([]);
-        }
-        return;
-      }
-
-      timeoutId = setTimeout(() => {
-        if (isMounted) {
-          console.warn('Incomes loading timeout - stopping loader');
-          setLoading(false);
-          setError('Timeout nel caricamento. Verifica la connessione.');
-        }
-      }, 15000);
-
-      try {
+    try {
+      if (showLoader) {
         setLoading(true);
         setError(null);
+      }
 
-        // Fetch categories first
-        const { data: categoriesData, error: categoriesError } = await supabase
+      const [categoriesResult, incomesResult] = await Promise.all([
+        supabase
           .from('income_categories')
           .select('*')
           .or(`user_id.is.null,user_id.eq.${user.id}`)
           .order('is_default', { ascending: false })
-          .order('name', { ascending: true });
-
-        if (!isMounted) return;
-
-        if (categoriesError) {
-          console.error('Error fetching categories:', categoriesError);
-          setCategories([]);
-        } else {
-          setCategories(categoriesData || []);
-        }
-
-        // Fetch incomes
-        const { data: incomesData, error: incomesError } = await supabase
+          .order('name', { ascending: true }),
+        supabase
           .from('incomes')
           .select(`
             *,
@@ -105,33 +82,52 @@ export const useIncomes = () => {
             bank:banks(*)
           `)
           .eq('user_id', user.id)
-          .order('date', { ascending: false });
+          .order('date', { ascending: false }),
+      ]);
 
-        if (!isMounted) return;
-
-        if (incomesError) {
-          console.error('Error fetching incomes:', incomesError);
-          setError(incomesError.message);
-          setIncomes([]);
-        } else {
-          setIncomes(incomesData || []);
-        }
-      } catch (err) {
-        if (isMounted) {
-          console.error('Error loading data:', err);
-          setError(err instanceof Error ? err.message : 'Errore nel caricamento');
-          setIncomes([]);
-          setCategories([]);
-        }
-      } finally {
-        clearTimeout(timeoutId);
-        if (isMounted) {
-          setLoading(false);
-        }
+      if (categoriesResult.error) {
+        console.error('Error fetching categories:', categoriesResult.error);
+        setCategories([]);
+      } else {
+        setCategories(categoriesResult.data || []);
       }
-    };
 
-    loadData();
+      if (incomesResult.error) {
+        console.error('Error fetching incomes:', incomesResult.error);
+        if (showLoader) setError(incomesResult.error.message);
+        setIncomes([]);
+      } else {
+        setIncomes(incomesResult.data || []);
+      }
+    } catch (err) {
+      console.error('Error loading incomes data:', err);
+      if (showLoader) setError(err instanceof Error ? err.message : 'Errore nel caricamento');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  // Initial fetch
+  useEffect(() => {
+    let isMounted = true;
+    let timeoutId: NodeJS.Timeout;
+
+    if (!user) {
+      setLoading(false);
+      setIncomes([]);
+      setCategories([]);
+      return;
+    }
+
+    timeoutId = setTimeout(() => {
+      if (isMounted) {
+        console.warn('Incomes loading timeout - stopping loader');
+        setLoading(false);
+        setError('Timeout nel caricamento. Verifica la connessione.');
+      }
+    }, 15000);
+
+    loadData(true).finally(() => clearTimeout(timeoutId));
 
     return () => {
       isMounted = false;
@@ -139,6 +135,25 @@ export const useIncomes = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+
+  // Reload data silently when app returns from background
+  useEffect(() => {
+    if (!user) return;
+
+    let hiddenAt = 0;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt > 0 && Date.now() - hiddenAt > 30_000) {
+        // Away for more than 30s, silently refresh data
+        loadData(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [user, loadData]);
 
   // Create a new income
   const createIncome = async (data: CreateIncomeData): Promise<{ success: boolean; error?: string }> => {
