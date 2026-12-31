@@ -1,5 +1,5 @@
 import type { Database } from '../database.ts';
-import type { Bank, BankTransfer, CreateBankData, CreateTransferData, UpdateBankData } from '../../src/types/bank.ts';
+import type { Bank, BankTransfer, CreateBankData, CreateTransferData, UpdateBankData } from '../../types/bank.ts';
 import { adjustBalance, assertAmount, money, newId, now } from './util.ts';
 
 const listBanks = (db: Database) => db.all<Bank>('SELECT * FROM banks ORDER BY created_at, rowid');

@@ -18,5 +18,5 @@ export type ClearableData =
 
 export interface AppInfo {
   version: string;
-  dataDir: string;
+  dbPath: string;
 }

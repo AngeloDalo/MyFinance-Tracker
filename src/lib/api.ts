@@ -1,13 +1,6 @@
-import type { Services } from '../../electron/services/index.ts';
-import type { SystemApi } from '../../electron/main.ts';
-
-type Reply = { ok: true; value: unknown } | { ok: false; error: string };
-
-declare global {
-  interface Window {
-    myfinance: { invoke: (domain: string, method: string, args: unknown[]) => Promise<Reply> };
-  }
-}
+import type { Services } from '../data/services/index.ts';
+import type { Store } from '../data/store.ts';
+import type { SystemApi } from '../data/system.ts';
 
 type Remote<T> = {
   [D in keyof T]: {
@@ -15,22 +8,28 @@ type Remote<T> = {
   };
 };
 
-export type Result<T = unknown> = { success: boolean; error?: string } & Partial<T>;
+export type Result = { success: boolean; error?: string };
 
-const domain = (name: string) =>
-  new Proxy({}, {
-    get: (_target, method: string) => async (...args: unknown[]) => {
-      const reply = await window.myfinance.invoke(name, method, args);
-      if (reply.ok === false) throw new Error(reply.error);
-      return reply.value;
-    },
-  });
+let backend: { store: Store; system: SystemApi } | null = null;
+
+export const connectApi = (store: Store, system: SystemApi): void => {
+  backend = { store, system };
+};
+
+const call = async (domain: string, method: string, args: unknown[]): Promise<unknown> => {
+  if (!backend) throw new Error('Archivio non ancora aperto');
+  if (domain !== 'system') return backend.store.invoke(domain, method, args);
+  return (backend.system as unknown as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+};
 
 /**
- * Accesso ai dati: `api.banks.create(...)` esegue `banks.create` nel processo principale.
- * I tipi derivano direttamente dai servizi in `electron/services`.
+ * Accesso ai dati: `api.banks.create(...)` esegue l'operazione in `src/data/services` e la salva su disco.
+ * I tipi derivano direttamente dai servizi.
  */
-export const api = new Proxy({}, { get: (_target, name: string) => domain(name) }) as Remote<Services & { system: SystemApi }>;
+export const api = new Proxy({}, {
+  get: (_target, domain: string) =>
+    new Proxy({}, { get: (_t, method: string) => (...args: unknown[]) => call(domain, method, args) }),
+}) as Remote<Services & { system: SystemApi }>;
 
 export const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : 'Errore imprevisto';

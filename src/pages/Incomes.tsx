@@ -25,6 +25,7 @@ import { useBanks } from '../hooks/useBanks';
 import { IncomeModal } from '../components/incomes/IncomeModal';
 import { ImportCsvModal } from '../components/incomes/ImportCsvModal';
 import { ErrorRetry } from '../components/ErrorRetry';
+import { askConfirm, showMessage } from '../lib/dialog';
 import type { Income, CreateIncomeData, UpdateIncomeData, IncomeCategory } from '../types/income';
 
 // Available icons for categories
@@ -261,10 +262,10 @@ export const Incomes: React.FC = () => {
       ? 'Sei sicuro di voler eliminare questa entrata importata?'
       : 'Sei sicuro di voler eliminare questa entrata? Il saldo della banca verrà aggiornato.';
 
-    if (window.confirm(message)) {
+    if (await askConfirm(message)) {
       const result = await deleteIncome(income);
       if (!result.success) {
-        alert(result.error || 'Errore durante l\'eliminazione');
+        void showMessage(result.error || 'Errore durante l\'eliminazione');
       }
       setOpenMenuId(null);
     }

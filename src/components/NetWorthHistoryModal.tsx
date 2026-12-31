@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { askConfirm } from '../lib/dialog';
 import { X, Plus, Trash2, History, Loader2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { NetWorthEntry } from '../hooks/useNetWorthHistory';
@@ -105,7 +106,7 @@ export const NetWorthHistoryModal: React.FC<NetWorthHistoryModalProps> = ({
       ? `Stai per sovrascrivere i dati di ${monthName} ${selectedYear}.\n\nIl valore attuale (€${existingValue.toLocaleString('it-IT', { minimumFractionDigits: 2 })}) verrà sostituito con €${numValue.toLocaleString('it-IT', { minimumFractionDigits: 2 })} per tutti i giorni del mese.\n\nVuoi continuare?`
       : `Stai per inserire il valore €${numValue.toLocaleString('it-IT', { minimumFractionDigits: 2 })} per tutti i giorni di ${monthName} ${selectedYear}.\n\nQuesta operazione creerà un record per ogni giorno del mese.\n\nVuoi continuare?`;
 
-    if (!window.confirm(confirmMessage)) {
+    if (!(await askConfirm(confirmMessage))) {
       return;
     }
 

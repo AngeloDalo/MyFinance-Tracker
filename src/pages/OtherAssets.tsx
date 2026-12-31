@@ -18,6 +18,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useOtherAssets } from '../hooks/useOtherAssets';
 import { OtherAssetModal } from '../components/otherAssets/OtherAssetModal';
 import { ErrorRetry } from '../components/ErrorRetry';
+import { showMessage } from '../lib/dialog';
 import type { OtherAsset, OtherAssetCategory, CreateOtherAssetData, UpdateOtherAssetData } from '../types/otherAsset';
 import { getCategoryIcon } from '../types/otherAsset';
 
@@ -133,7 +134,7 @@ export const OtherAssets: React.FC = () => {
     setDeletingId(null);
     setOpenMenuId(null);
     if (!result.success) {
-      alert(result.error || 'Errore nell\'eliminazione');
+      void showMessage(result.error || 'Errore nell\'eliminazione');
     }
   };
 

@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { saveTemplate } from '../../lib/templates';
 import { X, Upload, FileText, AlertCircle, CheckCircle, Loader2, Download } from 'lucide-react';
 
 interface ImportDividendsCsvModalProps {
@@ -211,13 +212,7 @@ export const ImportDividendsCsvModal: React.FC<ImportDividendsCsvModalProps> = (
 
   const downloadTemplate = () => {
     const template = 'TICKER;DATA;IMPORTO\nAAPL;15/01/2024;25.50\nMSFT;20/02/2024;18.75\nVUSA.AS;01/03/2024;12.30';
-    const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'dividendi_template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveTemplate('dividendi_template.csv', template);
   };
 
   const formatCurrency = (value: number) => {

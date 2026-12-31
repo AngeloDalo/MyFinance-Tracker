@@ -1,5 +1,5 @@
 import type { Database } from '../database.ts';
-import type { Bank } from '../../src/types/bank.ts';
+import type { Bank } from '../../types/bank.ts';
 import { createCategoryStore, type Category } from './categories.ts';
 import { adjustBalance, assertAmount, newId, now } from './util.ts';
 

@@ -1,5 +1,5 @@
 import type { Database } from '../database.ts';
-import type { Income } from '../../src/types/income.ts';
+import type { Income } from '../../types/income.ts';
 import type {
   CreateDividendData,
   CreateInvestmentData,
@@ -10,7 +10,7 @@ import type {
   InvestmentTransaction,
   TransactionType,
   UpdateInvestmentData,
-} from '../../src/types/investment.ts';
+} from '../../types/investment.ts';
 import { createCategoryStore } from './categories.ts';
 import { createMovementService } from './movements.ts';
 import { assertAmount, groupBy, money, newId, now, precise } from './util.ts';

@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { X, Upload, FileText, Loader2, AlertCircle, CheckCircle, Download, HelpCircle } from 'lucide-react';
+import { saveTemplate } from '../../lib/templates';
 import type { CreateInvestmentData, InvestmentCategory } from '../../types/investment';
 
 // Extended type for import with sell data
@@ -533,13 +534,7 @@ export const ImportCsvModal: React.FC<ImportCsvModalProps> = ({
                 <button
                   onClick={() => {
                     const template = 'ISIN_TICKER;NOME_ASSET;CATEGORIA;DATA_APERTURA;QUANTITA;PREZZO_APERTURA;COMMISSIONI_ACQUISTO;DATA_VENDITA;PREZZO_VENDITA;COMMISSIONI_VENDITA;BROKER;NOTE\nAAPL;Apple Inc.;azioni;2024-01-15;10;150.50;2.50;;;;Degiro;Primo acquisto\nVWCE.DE;Vanguard FTSE All-World;etf;2024-02-01;50;100.00;0;2024-06-15;110.00;0;Fineco;Posizione chiusa';
-                    const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = 'template_investimenti.csv';
-                    link.click();
-                    URL.revokeObjectURL(url);
+                    void saveTemplate('template_investimenti.csv', template);
                   }}
                   className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 rounded-lg hover:bg-blue-500/20 transition-colors text-sm"
                 >

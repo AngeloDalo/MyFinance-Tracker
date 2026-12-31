@@ -1,7 +1,7 @@
 import type { Database } from '../database.ts';
-import type { Expense } from '../../src/types/expense.ts';
-import type { Income } from '../../src/types/income.ts';
-import type { AppSettings, ClearableData, NetWorthEntry } from '../../src/types/app.ts';
+import type { Expense } from '../../types/expense.ts';
+import type { Income } from '../../types/income.ts';
+import type { AppSettings, ClearableData, NetWorthEntry } from '../../types/app.ts';
 import { createBankService } from './banks.ts';
 import { createInvestmentService } from './investments.ts';
 import { createLoanService } from './loans.ts';

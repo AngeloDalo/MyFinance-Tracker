@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Loader2, Check, AlertTriangle, Calendar, ChevronDown, Undo2, Info } from 'lucide-react';
+import { askConfirm } from '../../lib/dialog';
 import type { Loan, LoanPayment, MarkPaymentPaidData } from '../../types/loan';
 import type { Bank } from '../../types/bank';
 
@@ -103,7 +104,7 @@ export const PaymentScheduleModal: React.FC<PaymentScheduleModalProps> = ({
   const handleUnmarkPaid = async (payment: LoanPayment) => {
     if (!payment.is_paid) return;
 
-    if (!window.confirm(`Vuoi annullare il pagamento della rata N. ${payment.installment_number}?`)) {
+    if (!(await askConfirm(`Vuoi annullare il pagamento della rata N. ${payment.installment_number}?`))) {
       return;
     }
 

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Database } from '../electron/database.ts';
-import { createServices, type Services } from '../electron/services/index.ts';
-import { addMonths, buildSchedule } from '../electron/services/loans.ts';
+import initSqlJs from 'sql.js';
+import { Database } from '../src/data/database.ts';
+import { createServices, type Services } from '../src/data/services/index.ts';
+import { addMonths, buildSchedule } from '../src/data/services/loans.ts';
 import type { CreateLoanData } from '../src/types/loan.ts';
 
+const sql = await initSqlJs();
 let api: Services;
 let bankId: string;
 
@@ -25,7 +27,7 @@ const etf = {
 };
 
 beforeEach(() => {
-  api = createServices(new Database(':memory:'));
+  api = createServices(new Database(sql));
   api.banks.create({ name: 'Conto', balance: 1000, icon: '🏦' });
   bankId = api.banks.list()[0].id;
 });

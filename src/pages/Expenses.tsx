@@ -25,6 +25,7 @@ import { useBanks } from '../hooks/useBanks';
 import { ExpenseModal } from '../components/expenses/ExpenseModal';
 import { ImportCsvModal } from '../components/expenses/ImportCsvModal';
 import { ErrorRetry } from '../components/ErrorRetry';
+import { askConfirm, showMessage } from '../lib/dialog';
 import type { Expense, CreateExpenseData, UpdateExpenseData, ExpenseCategory } from '../types/expense';
 
 // Available icons for categories
@@ -261,10 +262,10 @@ export const Expenses: React.FC = () => {
       ? 'Sei sicuro di voler eliminare questa uscita importata?'
       : 'Sei sicuro di voler eliminare questa uscita? Il saldo della banca verrà aggiornato.';
 
-    if (window.confirm(message)) {
+    if (await askConfirm(message)) {
       const result = await deleteExpense(expense);
       if (!result.success) {
-        alert(result.error || 'Errore durante l\'eliminazione');
+        void showMessage(result.error || 'Errore durante l\'eliminazione');
       }
       setOpenMenuId(null);
     }

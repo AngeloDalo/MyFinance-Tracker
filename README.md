@@ -1,24 +1,26 @@
 # MyFinance Tracker
 
-Applicazione desktop per Windows per gestire banche, entrate, uscite, investimenti, prestiti e altre attività.
-
-Funziona senza internet e senza account: i dati restano in un file sul tuo computer. L'unica funzione che usa la
-rete è la sincronizzazione dei prezzi da un foglio Google, facoltativa e avviata a mano.
+App desktop per gestire banche, entrate, uscite, investimenti, prestiti e altre attività.
+È un artifact di Claude da installare sul computer: l'interfaccia arriva da claude.ai, i dati restano in un file locale.
 
 ## Installazione
 
-Scarica `MyFinance-Tracker-Setup-<versione>.exe` dall'ultima esecuzione di **Actions → Installer Windows** e avvialo.
-L'installer non è firmato: Windows può mostrare un avviso SmartScreen, da superare con *Ulteriori informazioni → Esegui comunque*.
+1. Apri l'artifact nell'app Claude per desktop.
+2. Premi **Installa sul computer** (oppure "Install as app" dal menu dell'artifact).
+3. Apri l'app installata e consenti l'accesso ai file. Claude lo richiede di nuovo dopo ogni nuova versione.
 
 ## Dati e backup
 
-I dati sono in `%APPDATA%\MyFinance Tracker\dati`:
+I dati sono nella cartella `MyFinance` del tuo utente (su Windows `C:\Users\<nome>\MyFinance`):
 
-- `myfinance.db`: l'archivio (SQLite);
-- `backup\`: una copia automatica al giorno (le ultime 10) e una prima di ogni ripristino.
+- `myfinance.db`: l'archivio (SQLite), riscritto a ogni modifica;
+- `backup/`: una copia automatica al giorno (le ultime 10), quelle esportate e una prima di ogni ripristino;
+- `modelli/`: i CSV di esempio.
 
-Il file non è cifrato. Le copie automatiche stanno sullo stesso disco: per proteggerti da un guasto usa ogni tanto
-**Impostazioni → Esporta backup** e salva il file altrove. La disinstallazione non cancella i dati.
+Il file non è cifrato. Le copie stanno sullo stesso disco: per proteggerti da un guasto usa ogni tanto
+**Impostazioni → Esporta backup** e copia il file altrove.
+
+L'app contatta un altro sito solo se configuri un foglio Google per i prezzi e premi **Sincronizza**.
 
 ## Sviluppo
 
@@ -27,16 +29,17 @@ Serve Node.js 24.
 | Comando | Cosa fa |
 | --- | --- |
 | `npm install` | installa le dipendenze |
-| `npm run dev` | avvia l'app con aggiornamento a caldo, usando dati di prova in `.dev-data` |
-| `npm test` | esegue i test su servizi, archivio e CSV |
+| `npm test` | esegue i test su operazioni, archivio e CSV |
 | `npm run typecheck` | controlla i tipi |
-| `npm run dist:win` | crea l'installer in `release/` (su Windows) |
+| `npm run build` | crea `dist/index.html`, l'unico file da pubblicare come artifact |
+
+Fuori dall'app installata la pagina mostra solo la schermata di installazione, perché manca l'accesso ai file.
 
 ## Struttura
 
-- `electron/`: processo principale. `database.ts` e `schema.ts` gestiscono SQLite e le migrazioni, `services/` contiene
-  le operazioni sui dati (ognuna in transazione), `store.ts` i backup.
-- `src/`: interfaccia React. Accede ai dati solo tramite `src/lib/api.ts`, che ricava i tipi dai servizi.
+- `src/data/`: `database.ts` e `schema.ts` gestiscono SQLite (sql.js) e le migrazioni, `services/` le operazioni sui
+  dati, `store.ts` il file su disco e i backup, `system.ts` ciò che richiede il computer.
+- `src/components`, `src/pages`, `src/hooks`: interfaccia React. Accede ai dati solo tramite `src/lib/api.ts`.
 - `tests/`: test automatici.
 
-Per cambiare lo schema aggiungi una nuova migrazione in fondo a `MIGRATIONS` in `electron/schema.ts`, senza toccare le precedenti.
+Per cambiare lo schema aggiungi una nuova migrazione in fondo a `MIGRATIONS` in `src/data/schema.ts`, senza toccare le precedenti.

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   User,
   AlertTriangle,
@@ -21,6 +21,8 @@ import { ResetDataModal } from '../components/settings/ResetDataModal';
 import { api, errorMessage } from '../lib/api';
 import { getGoogleSheetUrl } from '../lib/priceService';
 import { saveSettings } from '../lib/settings';
+import { askConfirm } from '../lib/dialog';
+import { restartApp } from '../lib/restart';
 import type { AppInfo, ClearableData } from '../types/app';
 
 export const Settings: React.FC = () => {
@@ -41,6 +43,7 @@ export const Settings: React.FC = () => {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [backupMessage, setBackupMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
+  const restoreInput = useRef<HTMLInputElement>(null);
 
   // Cancellazione dati
   const [showResetModal, setShowResetModal] = useState(false);
@@ -109,21 +112,22 @@ export const Settings: React.FC = () => {
 
   const handleExport = () => runBackupAction(async () => {
     const path = await api.system.exportBackup();
-    return path && `Backup salvato in ${path}`;
+    return `Backup salvato in ${path}. Copialo su un altro disco o una chiavetta.`;
   });
 
-  const handleRestore = () => runBackupAction(async () => {
-    if (!window.confirm('I dati attuali verranno sostituiti con quelli del backup.\n\nUna copia di quelli attuali resterà nella cartella dei backup. Continuare?')) {
+  const handleRestore = (file: File) => runBackupAction(async () => {
+    if (!(await askConfirm('I dati attuali verranno sostituiti con quelli del backup.\n\nUna copia di quelli attuali resterà nella cartella dei backup. Continuare?'))) {
       return null;
     }
-    if (await api.system.restoreBackup()) window.location.reload();
+    await api.system.restoreBackup(new Uint8Array(await file.arrayBuffer()));
+    await restartApp();
     return null;
   });
 
   const handleReset = async () => {
     try {
       await api.data.clear('all');
-      window.location.reload();
+      await restartApp();
       return { error: null };
     } catch (err) {
       return { error: new Error(errorMessage(err)) };
@@ -253,7 +257,7 @@ export const Settings: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {[
             { label: 'Esporta backup', icon: Download, onClick: handleExport },
-            { label: 'Ripristina backup', icon: Upload, onClick: handleRestore },
+            { label: 'Ripristina backup', icon: Upload, onClick: () => restoreInput.current?.click() },
             { label: 'Apri cartella dati', icon: FolderOpen, onClick: () => runBackupAction(async () => { await api.system.openDataDir(); return null; }) },
           ].map(({ label, icon: Icon, onClick }) => (
             <button
@@ -268,6 +272,18 @@ export const Settings: React.FC = () => {
           ))}
         </div>
 
+        <input
+          ref={restoreInput}
+          type="file"
+          accept=".db"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void handleRestore(file);
+          }}
+        />
+
         {backupMessage && (
           <p className={`text-xs mt-3 break-all ${backupMessage.ok ? 'text-emerald-400' : 'text-red-400'}`}>
             {backupMessage.text}
@@ -275,7 +291,7 @@ export const Settings: React.FC = () => {
         )}
         {info && (
           <p className="text-xs text-gray-500 mt-3 break-all">
-            Versione {info.version} · {info.dataDir}
+            Versione {info.version} · {info.dbPath}
           </p>
         )}
       </div>
@@ -296,7 +312,7 @@ export const Settings: React.FC = () => {
               <div>
                 <p className="text-white font-medium">Google Fogli - Prezzi Investimenti</p>
                 <p className="text-xs text-gray-500 mt-1">
-                  Facoltativo: legge i prezzi dei tuoi investimenti da un foglio Google. È l'unica funzione che usa internet.
+                  Facoltativo: legge i prezzi dei tuoi investimenti da un foglio Google. È l'unica funzione che contatta un altro sito.
                 </p>
               </div>
               <a

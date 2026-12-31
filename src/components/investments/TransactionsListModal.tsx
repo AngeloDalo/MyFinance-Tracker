@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, Calendar, Check, XCircle } from 'lucide-react';
+import { askConfirm, showMessage } from '../../lib/dialog';
 import type { Investment, InvestmentTransaction } from '../../types/investment';
 import { getCategoryIcon } from '../../types/investment';
 
@@ -130,14 +131,14 @@ export const TransactionsListModal: React.FC<TransactionsListModalProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Sei sicuro di voler eliminare questa transazione?')) return;
+    if (!(await askConfirm('Sei sicuro di voler eliminare questa transazione?'))) return;
 
     setDeletingId(id);
     const result = await onDeleteTransaction(id);
     setDeletingId(null);
 
     if (!result.success) {
-      alert(result.error || 'Errore nell\'eliminazione');
+      void showMessage(result.error || 'Errore nell\'eliminazione');
     }
   };
 

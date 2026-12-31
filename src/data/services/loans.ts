@@ -1,6 +1,6 @@
 import type { Database } from '../database.ts';
-import type { Bank } from '../../src/types/bank.ts';
-import type { CreateLoanData, Loan, LoanPayment, MarkPaymentPaidData, UpdateLoanData } from '../../src/types/loan.ts';
+import type { Bank } from '../../types/bank.ts';
+import type { CreateLoanData, Loan, LoanPayment, MarkPaymentPaidData, UpdateLoanData } from '../../types/loan.ts';
 import { createCategoryStore } from './categories.ts';
 import { createMovementService, LOAN_CATEGORY } from './movements.ts';
 import { groupBy, money, newId, now } from './util.ts';

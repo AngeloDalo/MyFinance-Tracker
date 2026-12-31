@@ -3,7 +3,7 @@
 // - Colonna A (dalla riga 2): ticker dell'asset
 // - Colonna E (dalla riga 2): prezzo in EUR
 //
-// È l'unica funzione che usa la rete, e solo quando l'utente avvia la sincronizzazione.
+// L'app contatta il foglio solo quando l'utente avvia la sincronizzazione.
 import { api } from './api.ts';
 import { getSettings } from './settings.ts';
 

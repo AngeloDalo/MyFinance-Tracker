@@ -21,13 +21,21 @@ export const useProfile = () => {
   return context;
 };
 
-const readAsDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error('Impossibile leggere l\'immagine'));
-    reader.readAsDataURL(file);
+const AVATAR_SIZE = 256;
+
+/** Ritaglia al centro e rimpicciolisce: l'immagine sta nell'archivio, che viene riscritto a ogni salvataggio. */
+const toAvatar = async (file: File): Promise<string> => {
+  const image = await createImageBitmap(file).catch(() => {
+    throw new Error('Impossibile leggere l\'immagine');
   });
+  const side = Math.min(image.width, image.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = AVATAR_SIZE;
+  canvas.getContext('2d')!.drawImage(
+    image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE,
+  );
+  return canvas.toDataURL('image/png');
+};
 
 export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState(getSettings);
@@ -44,7 +52,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const uploadAvatar = useCallback<ProfileContextType['uploadAvatar']>(async (file) => {
     try {
-      return await updateProfile({ avatar: await readAsDataUrl(file) });
+      return await updateProfile({ avatar: await toAvatar(file) });
     } catch (error) {
       return { error: new Error(errorMessage(error)) };
     }

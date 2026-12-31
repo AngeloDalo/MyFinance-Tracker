@@ -22,6 +22,7 @@ import { LoanModal } from '../components/loans/LoanModal';
 import { PaymentScheduleModal } from '../components/loans/PaymentScheduleModal';
 import { ErrorRetry } from '../components/ErrorRetry';
 import { getLoanPurposeIcon } from '../types/loan';
+import { askConfirm, showMessage } from '../lib/dialog';
 import type { Loan, CreateLoanData, UpdateLoanData } from '../types/loan';
 
 export const Loans: React.FC = () => {
@@ -130,10 +131,10 @@ export const Loans: React.FC = () => {
       ? `Sei sicuro di voler eliminare il prestito "${loan.institution}"? Hai già pagato ${paidCount} rate.`
       : `Sei sicuro di voler eliminare il prestito "${loan.institution}"?`;
 
-    if (window.confirm(message)) {
+    if (await askConfirm(message)) {
       const result = await deleteLoan(loan.id);
       if (!result.success) {
-        alert(result.error || 'Errore durante l\'eliminazione');
+        void showMessage(result.error || 'Errore durante l\'eliminazione');
       }
       setOpenMenuId(null);
     }

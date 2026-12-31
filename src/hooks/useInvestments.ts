@@ -7,7 +7,7 @@ import type {
   InvestmentImportRow,
   InvestmentWithHistory,
   UpdateTransactionData,
-} from '../../electron/services/investments.ts';
+} from '../data/services/investments';
 import type {
   Investment,
   InvestmentTransaction,

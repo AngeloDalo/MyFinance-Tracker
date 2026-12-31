@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { X, Upload, FileText, AlertCircle, CheckCircle, Info, Download } from 'lucide-react';
+import { saveTemplate } from '../../lib/templates';
 import type { Bank } from '../../types/bank';
 import type { CsvImportRow, ImportResult } from '../../types/income';
 
@@ -76,13 +77,7 @@ export const ImportCsvModal: React.FC<ImportCsvModalProps> = ({
   const handleDownloadTemplate = () => {
     // Use semicolon as separator and European number format for Italian users
     const template = 'DATA;TOTALE;ENTRATA\n2024-01-15;1500,00;Stipendio\n2024-01-20;50,00;Regalo\n15/01/2024;2500,50;Bonus';
-    const blob = new Blob([template], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'template_entrate.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveTemplate('template_entrate.csv', template);
   };
 
   if (!isOpen) return null;

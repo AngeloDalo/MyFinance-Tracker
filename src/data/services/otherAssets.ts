@@ -1,5 +1,5 @@
 import type { Database } from '../database.ts';
-import type { CreateOtherAssetData, OtherAsset, UpdateOtherAssetData } from '../../src/types/otherAsset.ts';
+import type { CreateOtherAssetData, OtherAsset, UpdateOtherAssetData } from '../../types/otherAsset.ts';
 import { createCategoryStore } from './categories.ts';
 import { money, newId, now } from './util.ts';
 

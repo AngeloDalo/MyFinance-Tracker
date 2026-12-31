@@ -37,6 +37,7 @@ import { ImportDividendsCsvModal } from '../components/investments/ImportDividen
 import { TransactionsListModal } from '../components/investments/TransactionsListModal';
 import { RebalancingSection } from '../components/investments/RebalancingSection';
 import { ErrorRetry } from '../components/ErrorRetry';
+import { showMessage } from '../lib/dialog';
 import type { Investment, InvestmentCategory, InvestmentDividend, InvestmentTransaction } from '../types/investment';
 import { getCategoryLabel, getCategoryIcon, getStatusLabel, getStatusColor, INVESTMENT_CATEGORIES } from '../types/investment';
 
@@ -187,7 +188,7 @@ export const Investments: React.FC = () => {
     setDeletingId(null);
     setOpenMenuId(null);
     if (!result.success) {
-      alert(result.error || 'Errore nell\'eliminazione');
+      void showMessage(result.error || 'Errore nell\'eliminazione');
     }
   };
 

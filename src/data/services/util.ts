@@ -1,7 +1,6 @@
-import { randomUUID } from 'node:crypto';
 import type { Database } from '../database.ts';
 
-export const newId = (): string => randomUUID();
+export const newId = (): string => crypto.randomUUID();
 export const now = (): string => new Date().toISOString();
 
 const round = (value: number, decimals: number): number => {
